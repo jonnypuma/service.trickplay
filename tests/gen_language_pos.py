@@ -14,6 +14,7 @@ OUT_ROOT = ROOT / "resources" / "language"
 TRANSLATIONS = TESTS / "language_translations.json"
 
 LOCALES = {
+    "resource.language.en_gb": "en_GB",
     "resource.language.fr_fr": "fr",
     "resource.language.nl_nl": "nl",
     "resource.language.de_de": "de",

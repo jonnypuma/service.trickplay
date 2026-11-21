@@ -14,6 +14,12 @@ import xbmcvfs
 
 from osd_layout import preview_layout_mode, preview_placement
 from prefetch import nearest_ready_thumb_path
+from preview_overlay import (
+    BuiltInPreviewOverlay,
+    OverlayRenderState,
+    invalidate_overlay_mode_cache,
+    should_use_builtin_overlay,
+)
 from settings_cache import get_cached
 from thumb_cropper import (
     get_cropped_thumb_path,
@@ -36,6 +42,8 @@ PROP_PREFIX = "Trickplay."
 PROP_PREVIEW_IMAGE = "Trickplay.PreviewImage"
 PROP_PREVIEW_VISIBLE = "Trickplay.PreviewVisible"
 PROP_PREVIEW_TIME = "Trickplay.PreviewTime"
+PROP_PREVIEW_DELTA = "Trickplay.PreviewDelta"
+PROP_PREVIEW_CHAPTER = "Trickplay.PreviewChapter"
 PROP_PREVIEW_SLOT = "Trickplay.PreviewSlot"
 PROP_PREVIEW_LEFT = "Trickplay.PreviewLeft"
 PROP_PREVIEW_TOP = "Trickplay.PreviewTop"
@@ -60,6 +68,8 @@ PREVIEW_PROPERTIES = (
     PROP_PREVIEW_IMAGE,
     PROP_PREVIEW_VISIBLE,
     PROP_PREVIEW_TIME,
+    PROP_PREVIEW_DELTA,
+    PROP_PREVIEW_CHAPTER,
     PROP_PREVIEW_SLOT,
     PROP_PREVIEW_LEFT,
     PROP_PREVIEW_TOP,
@@ -89,6 +99,8 @@ DEFAULT_ASPECT_RATIO = 16 / 9
 class DisplaySyncSettings:
     show_timestamp: bool
     color_diffuse: str
+    show_seek_delta: bool = True
+    show_chapter_name: bool = True
 
 
 def _debug_logging() -> bool:
@@ -128,6 +140,9 @@ def lookup_cache_key(lookup: TrickplayLookup) -> tuple[str, int, int, int, int]:
     )
 
 
+_CHAPTER_LABEL_MAX_CHARS = 28
+
+
 def format_preview_time(seconds: int) -> str:
     seconds = max(int(seconds), 0)
     hours = seconds // 3600
@@ -136,6 +151,51 @@ def format_preview_time(seconds: int) -> str:
     if hours:
         return f"{hours}:{minutes:02d}:{secs:02d}"
     return f"{minutes}:{secs:02d}"
+
+
+def format_seek_delta(target_seconds: int, play_seconds: int | None) -> str:
+    if play_seconds is None:
+        return ""
+    delta = int(target_seconds) - int(play_seconds)
+    if abs(delta) < 1:
+        return ""
+    sign = "+" if delta > 0 else "-"
+    return f"{sign}{format_preview_time(abs(delta))}"
+
+
+def current_chapter_name() -> str:
+    try:
+        name = (xbmc.getInfoLabel("Player.ChapterName") or "").strip()
+    except (AttributeError, RuntimeError, TypeError):
+        return ""
+    return name
+
+
+def _truncate_chapter_label(name: str, max_chars: int = _CHAPTER_LABEL_MAX_CHARS) -> str:
+    clean = " ".join((name or "").split())
+    if len(clean) <= max_chars:
+        return clean
+    return clean[: max_chars - 1].rstrip() + "…"
+
+
+def format_preview_label(
+    target_seconds: int,
+    *,
+    play_seconds: int | None = None,
+    show_delta: bool = True,
+    chapter_name: str = "",
+    show_chapter: bool = True,
+) -> str:
+    label = format_preview_time(target_seconds)
+    if show_delta:
+        delta = format_seek_delta(target_seconds, play_seconds)
+        if delta:
+            label = f"{label} ({delta})"
+    if show_chapter and chapter_name:
+        short_chapter = _truncate_chapter_label(chapter_name)
+        if short_chapter:
+            label = f"{label} · {short_chapter}"
+    return label
 
 
 def _thumb_texture_path(thumb_path: str) -> str:
@@ -153,15 +213,6 @@ def _thumb_texture_path(thumb_path: str) -> str:
     return thumb_path.replace("\\", "/")
 
 
-def _seekbar_window() -> xbmcgui.Window | None:
-    if not xbmc.getCondVisibility(
-        "Window.IsVisible(seekbar) | Window.IsActive(seekbar) | "
-        "Window.IsVisible(DialogSeekBar.xml)"
-    ):
-        return None
-    return _seekbar_window_unconditional()
-
-
 def _seekbar_window_unconditional() -> xbmcgui.Window | None:
     try:
         return xbmcgui.Window(SEEKBAR_WINDOW_ID)
@@ -169,33 +220,43 @@ def _seekbar_window_unconditional() -> xbmcgui.Window | None:
         return None
 
 
-def _for_each_seekbar_window() -> list[xbmcgui.Window]:
-    windows: list[xbmcgui.Window] = []
-    for getter in (_seekbar_window, _seekbar_window_unconditional):
-        window = getter()
-        if window is not None and window not in windows:
-            windows.append(window)
-    return windows
+def _set_properties(updates: dict[str, str | None]) -> None:
+    """Apply a batch of property updates with a single DialogSeekBar lookup."""
+    if not updates:
+        return
+    seekbar = _seekbar_window_unconditional()
+    for name, value in updates.items():
+        if value:
+            HOME_WINDOW.setProperty(name, value)
+        else:
+            HOME_WINDOW.clearProperty(name)
+        if seekbar is not None:
+            try:
+                if value:
+                    seekbar.setProperty(name, value)
+                else:
+                    seekbar.clearProperty(name)
+            except RuntimeError:
+                seekbar = None
 
 
 def _set_property(name: str, value: str) -> None:
-    HOME_WINDOW.setProperty(name, value)
-    for seekbar in _for_each_seekbar_window():
-        try:
-            seekbar.setProperty(name, value)
-        except RuntimeError:
-            pass
+    _set_properties({name: value})
+
+
+def _setting_bool(setting_id: str, default: bool) -> bool:
+    addon = _addon()
+    try:
+        return addon.getSettingBool(setting_id)
+    except (RuntimeError, TypeError, ValueError):
+        raw = addon.getSettingString(setting_id)
+        if not raw:
+            return default
+        return raw.strip().lower() in ("true", "1", "yes", "on")
 
 
 def _show_timestamp_setting() -> bool:
-    addon = _addon()
-    try:
-        return addon.getSettingBool("show_timestamp")
-    except (RuntimeError, TypeError, ValueError):
-        raw = addon.getSettingString("show_timestamp")
-        if not raw:
-            return True
-        return raw.strip().lower() in ("true", "1", "yes", "on")
+    return _setting_bool("show_timestamp", True)
 
 
 def _setting_int(setting_id: str, default: int) -> int:
@@ -228,21 +289,28 @@ def _load_display_sync_settings() -> DisplaySyncSettings:
         color_diffuse=preview_color_diffuse(
             opacity_percent=_setting_int("preview_opacity", 100)
         ),
+        show_seek_delta=_setting_bool("show_seek_delta", True),
+        show_chapter_name=_setting_bool("show_chapter_name", True),
     )
 
 
+def _display_sync_settings() -> DisplaySyncSettings:
+    return get_cached("display_sync", _load_display_sync_settings)
+
+
 def show_timestamp_enabled() -> bool:
-    return get_cached("display_sync", _load_display_sync_settings).show_timestamp
+    return _display_sync_settings().show_timestamp
 
 
 def sync_display_settings() -> None:
-    display = get_cached("display_sync", _load_display_sync_settings)
+    display = _display_sync_settings()
     # Kodi boolean props: "true" or clear (empty). Avoid "false" — skins key off IsEqual/empty.
-    if display.show_timestamp:
-        sync_trickplay_property(PROP_SHOW_TIMESTAMP, "true")
-    else:
-        clear_trickplay_property(PROP_SHOW_TIMESTAMP)
-    sync_trickplay_property(PROP_PREVIEW_COLOR_DIFFUSE, display.color_diffuse)
+    _set_properties(
+        {
+            PROP_SHOW_TIMESTAMP: "true" if display.show_timestamp else None,
+            PROP_PREVIEW_COLOR_DIFFUSE: display.color_diffuse,
+        }
+    )
 
 
 def apply_display_settings() -> None:
@@ -252,24 +320,22 @@ def apply_display_settings() -> None:
     invalidate_settings_cache()
     sync_display_settings()
     if not show_timestamp_enabled():
-        _clear_property(PROP_PREVIEW_TIME)
+        _set_properties(
+            {
+                PROP_PREVIEW_TIME: None,
+                PROP_PREVIEW_DELTA: None,
+                PROP_PREVIEW_CHAPTER: None,
+            }
+        )
 
 
 def _clear_property(name: str) -> None:
-    HOME_WINDOW.clearProperty(name)
-    for seekbar in _for_each_seekbar_window():
-        try:
-            seekbar.clearProperty(name)
-        except RuntimeError:
-            pass
+    _set_properties({name: None})
 
 
 def _clear_preview_properties() -> None:
     _reset_resync_state()
-    for prop in PREVIEW_PROPERTIES:
-        _clear_property(prop)
-    for prop in DISPLAY_PROPERTIES:
-        _clear_property(prop)
+    _set_properties({prop: None for prop in _RESYNC_PROPERTIES})
 
 
 def sync_trickplay_property(name: str, value: str) -> None:
@@ -357,6 +423,7 @@ class PreviewDialogController:
         self._pending_lookup: TrickplayLookup | None = None
         self._pending_duration = 0
         self._pending_player: xbmc.Player | None = None
+        self._pending_play_seconds: int | None = None
         self._pending_requested_at = 0.0
         self._crop_failed = False
         self._crop_ready: (
@@ -366,10 +433,15 @@ class PreviewDialogController:
         self._shown_thumb_index = -1
         self._last_thumb_path: str | None = None
         self._last_placement_key: tuple[int, int, float, bool, str] | None = None
+        self._last_placement = None
         self._last_scrub_at = 0.0
         self._last_scrub_thumb_index = -1
         self._scrub_burst_until = 0.0
         self._fast_scrub_active = False
+        self._overlay = BuiltInPreviewOverlay(addon_path)
+        self._overlay_state: OverlayRenderState | None = None
+        self._overlay_dirty = False
+        self._overlay_visible_requested = False
 
     @property
     def fast_scrub_active(self) -> bool:
@@ -378,10 +450,36 @@ class PreviewDialogController:
     def detach_overlay(self) -> None:
         self.hide_preview()
 
+    def set_overlay_visible(self, visible: bool) -> None:
+        with self._crop_lock:
+            self._overlay_visible_requested = visible
+            state = self._overlay_state
+            self._overlay_dirty = False
+        if not visible or not should_use_builtin_overlay():
+            self._overlay.hide()
+            return
+        if state is not None:
+            self._overlay.show_or_update(state)
+
+    def _sync_overlay(self) -> None:
+        with self._crop_lock:
+            visible = self._overlay_visible_requested
+            state = self._overlay_state
+            self._overlay_dirty = False
+        if not visible or not should_use_builtin_overlay():
+            self._overlay.hide()
+            return
+        if state is not None:
+            self._overlay.show_or_update(state)
+
     def on_settings_changed(self) -> None:
         """Invalidate cached placement so the next publish picks up display toggles."""
         apply_display_settings()
+        invalidate_overlay_mode_cache()
         self._last_placement_key = None
+        self._last_placement = None
+        if not should_use_builtin_overlay():
+            self._overlay.hide()
 
     def hide_preview(self) -> None:
         with self._crop_lock:
@@ -389,18 +487,24 @@ class PreviewDialogController:
             self._pending_lookup = None
             self._pending_duration = 0
             self._pending_player = None
+            self._pending_play_seconds = None
             self._pending_requested_at = 0.0
             self._crop_ready = None
+            self._overlay_state = None
+            self._overlay_dirty = False
+            self._overlay_visible_requested = False
         self._crop_failed = False
         self._requested_key = None
         self._shown_thumb_index = -1
         self._last_thumb_path = None
         self._last_placement_key = None
+        self._last_placement = None
         self._last_scrub_at = 0.0
         self._last_scrub_thumb_index = -1
         self._scrub_burst_until = 0.0
         self._fast_scrub_active = False
         set_foreground_crop_pending(False)
+        self._overlay.hide()
         _clear_preview_properties()
 
     def _scrub_churn_active(self, lookup: TrickplayLookup, *, seeking: bool) -> bool:
@@ -448,13 +552,13 @@ class PreviewDialogController:
             layout,
         )
 
-    def _publish_placement(
+    def _placement_properties(
         self,
         lookup: TrickplayLookup,
         duration_seconds: int,
         player: xbmc.Player | None,
         layout: str | None = None,
-    ) -> None:
+    ) -> dict[str, str]:
         if layout is None:
             layout = preview_layout_mode()
         aspect_ratio = display_aspect_ratio(lookup, player)
@@ -465,17 +569,8 @@ class PreviewDialogController:
             show_timestamp=show_timestamp_enabled(),
             layout=layout,
         )
+        self._last_placement = placement
         total_h = placement.preview_h + placement.label_h + 4
-        _set_property(PROP_PREVIEW_LAYOUT, layout)
-        _set_property(PROP_PREVIEW_SLOT, str(placement.slot))
-        _set_property(PROP_PREVIEW_LEFT, str(placement.left))
-        _set_property(PROP_PREVIEW_TOP, str(placement.top))
-        _set_property(PROP_PREVIEW_LEFT_WIDE, str(placement.left_wide))
-        _set_property(PROP_PREVIEW_WIDTH, str(placement.preview_w))
-        _set_property(PROP_PREVIEW_HEIGHT, str(placement.preview_h))
-        _set_property(PROP_PREVIEW_LABEL_H, str(placement.label_h))
-        _set_property(PROP_PREVIEW_TOTAL_H, str(total_h))
-
         if _debug_logging():
             xbmc.log(
                 f"[service.trickplay] Preview slot {placement.slot} "
@@ -484,6 +579,28 @@ class PreviewDialogController:
                 f"(duration={duration_seconds}s)",
                 xbmc.LOGINFO,
             )
+        return {
+            PROP_PREVIEW_LAYOUT: layout,
+            PROP_PREVIEW_SLOT: str(placement.slot),
+            PROP_PREVIEW_LEFT: str(placement.left),
+            PROP_PREVIEW_TOP: str(placement.top),
+            PROP_PREVIEW_LEFT_WIDE: str(placement.left_wide),
+            PROP_PREVIEW_WIDTH: str(placement.preview_w),
+            PROP_PREVIEW_HEIGHT: str(placement.preview_h),
+            PROP_PREVIEW_LABEL_H: str(placement.label_h),
+            PROP_PREVIEW_TOTAL_H: str(total_h),
+        }
+
+    def _publish_placement(
+        self,
+        lookup: TrickplayLookup,
+        duration_seconds: int,
+        player: xbmc.Player | None,
+        layout: str | None = None,
+    ) -> None:
+        _set_properties(
+            self._placement_properties(lookup, duration_seconds, player, layout)
+        )
 
     def _publish_preview_state(
         self,
@@ -493,32 +610,85 @@ class PreviewDialogController:
         player: xbmc.Player | None = None,
         *,
         keep_existing_image: bool = False,
+        play_seconds: int | None = None,
     ) -> None:
-        sync_display_settings()
-        if show_timestamp_enabled():
-            _set_property(PROP_PREVIEW_TIME, format_preview_time(lookup.target_second))
+        display = _display_sync_settings()
+        updates: dict[str, str | None] = {
+            PROP_SHOW_TIMESTAMP: "true" if display.show_timestamp else None,
+            PROP_PREVIEW_COLOR_DIFFUSE: display.color_diffuse,
+            PROP_DURATION: str(max(duration_seconds, 0)),
+            PROP_THUMB_W: str(lookup.thumb_width),
+            PROP_THUMB_H: str(lookup.thumb_height),
+        }
+        delta_text = (
+            format_seek_delta(lookup.target_second, play_seconds)
+            if display.show_seek_delta
+            else ""
+        )
+        chapter_text = current_chapter_name() if display.show_chapter_name else ""
+        updates[PROP_PREVIEW_DELTA] = delta_text or None
+        updates[PROP_PREVIEW_CHAPTER] = chapter_text or None
+        if display.show_timestamp:
+            updates[PROP_PREVIEW_TIME] = format_preview_label(
+                lookup.target_second,
+                play_seconds=play_seconds,
+                show_delta=display.show_seek_delta,
+                chapter_name=chapter_text,
+                show_chapter=display.show_chapter_name,
+            )
         else:
-            _clear_property(PROP_PREVIEW_TIME)
-        _set_property(PROP_DURATION, str(max(duration_seconds, 0)))
-        _set_property(PROP_THUMB_W, str(lookup.thumb_width))
-        _set_property(PROP_THUMB_H, str(lookup.thumb_height))
+            updates[PROP_PREVIEW_TIME] = None
+
         layout = preview_layout_mode()
         placement_key = self._placement_key(lookup, duration_seconds, player, layout)
         if placement_key != self._last_placement_key:
-            self._publish_placement(lookup, duration_seconds, player, layout)
+            updates.update(
+                self._placement_properties(lookup, duration_seconds, player, layout)
+            )
             self._last_placement_key = placement_key
+
+        texture = ""
         if image_path:
             texture = _thumb_texture_path(image_path)
-            _set_property(PROP_PREVIEW_IMAGE, texture)
+            updates[PROP_PREVIEW_IMAGE] = texture
             if _debug_logging():
                 xbmc.log(
                     f"[service.trickplay] Preview texture: {texture}",
                     xbmc.LOGINFO,
                 )
         elif not keep_existing_image:
-            _clear_property(PROP_PREVIEW_IMAGE)
-        if _dialog_seekbar_visible():
+            updates[PROP_PREVIEW_IMAGE] = None
+
+        _set_properties(updates)
+        if not _seekbar_visible_last and _dialog_seekbar_visible():
             resync_preview_to_seekbar(force=True)
+
+        placement = self._last_placement
+        if placement is not None:
+            effective_image = texture or (
+                _thumb_texture_path(self._last_thumb_path)
+                if keep_existing_image and self._last_thumb_path
+                else ""
+            )
+            use_wide = False
+            try:
+                use_wide = bool(xbmc.getCondVisibility("Skin.HasSetting(SmallOSDVideo)"))
+            except (RuntimeError, TypeError, AttributeError):
+                use_wide = False
+            overlay_state = OverlayRenderState(
+                left=placement.left_wide if use_wide else placement.left,
+                top=placement.top,
+                width=placement.preview_w,
+                height=placement.preview_h,
+                label_height=placement.label_h,
+                image_path=effective_image,
+                time_label=updates[PROP_PREVIEW_TIME] or "",
+                show_timestamp=display.show_timestamp,
+                color_diffuse=display.color_diffuse,
+            )
+            with self._crop_lock:
+                self._overlay_state = overlay_state
+                self._overlay_dirty = True
 
     def show_preview(
         self,
@@ -529,6 +699,7 @@ class PreviewDialogController:
         eager: bool = False,
         resolution: TrickplayResolution | None = None,
         interval_ms: int = 10000,
+        play_seconds: int | None = None,
     ) -> None:
         fast_scrub = self._scrub_churn_active(lookup, seeking=eager)
         self._fast_scrub_active = fast_scrub
@@ -559,7 +730,9 @@ class PreviewDialogController:
                 cached,
                 player,
                 keep_existing_image=True,
+                play_seconds=play_seconds,
             )
+            self._sync_overlay()
             return
 
         ready = None
@@ -577,8 +750,16 @@ class PreviewDialogController:
             display,
             player,
             keep_existing_image=True,
+            play_seconds=play_seconds,
         )
-        self._queue_exact_crop(lookup, duration_seconds, player, cache_key)
+        self._sync_overlay()
+        self._queue_exact_crop(
+            lookup,
+            duration_seconds,
+            player,
+            cache_key,
+            play_seconds=play_seconds,
+        )
 
     def _queue_exact_crop(
         self,
@@ -586,6 +767,8 @@ class PreviewDialogController:
         duration_seconds: int,
         player: xbmc.Player | None,
         cache_key: tuple[str, int, int, int, int],
+        *,
+        play_seconds: int | None = None,
     ) -> None:
         with self._crop_lock:
             pending_key = (
@@ -598,6 +781,7 @@ class PreviewDialogController:
             self._pending_lookup = lookup
             self._pending_duration = duration_seconds
             self._pending_player = player
+            self._pending_play_seconds = play_seconds
             self._pending_requested_at = time.perf_counter()
             self._crop_failed = False
         set_foreground_crop_pending(True)
@@ -621,6 +805,7 @@ class PreviewDialogController:
                 lookup = self._pending_lookup
                 duration = self._pending_duration
                 player = self._pending_player
+                play_seconds = self._pending_play_seconds
                 requested_at = self._pending_requested_at
                 target_id = self._crop_target_id
 
@@ -673,6 +858,7 @@ class PreviewDialogController:
                     thumb_path,
                     player,
                     keep_existing_image=True,
+                    play_seconds=play_seconds,
                 )
             return
 
@@ -682,6 +868,7 @@ class PreviewDialogController:
         with self._crop_lock:
             ready = self._crop_ready
             self._crop_ready = None
+            overlay_dirty = self._overlay_dirty
             if self._crop_failed:
                 failed = True
                 self._crop_failed = False
@@ -705,6 +892,9 @@ class PreviewDialogController:
                     player,
                     keep_existing_image=True,
                 )
+                overlay_dirty = True
+        if overlay_dirty or self._overlay.is_visible:
+            self._sync_overlay()
         if failed and (
             self._crop_thread is None or not self._crop_thread.is_alive()
         ):

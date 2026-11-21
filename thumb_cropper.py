@@ -98,10 +98,13 @@ _crop_ram_lock = threading.Lock()
 _crop_ram: OrderedDict[ThumbCacheKey, bytes] = OrderedDict()
 _crop_ram_bytes = 0
 
-# Rotating live preview JPEGs so Kodi reloads textures while durable cache
-# is written asynchronously after the first RAM crop.
+# Monotonic live preview JPEGs (capped to _LIVE_SLOT_COUNT files on disk) so
+# Kodi never reuses a cached texture path from an earlier scrub or video, while
+# the durable cache copy is written asynchronously.
 _LIVE_SLOT_COUNT = 6
-_live_slot = 0
+_live_seq = 0
+_live_session_tag = f"{int(time.time()) & 0xFFFF:04x}"
+_live_ring: deque[str] = deque()
 _live_slot_lock = threading.Lock()
 _live_preview_by_key: dict[ThumbCacheKey, str] = {}
 _live_preview_lock = threading.Lock()
@@ -432,17 +435,41 @@ def warm_decoded_tile(tile_path: str) -> bool:
 
 
 def _next_live_preview_path() -> str:
-    """Return the next rotating live JPEG path under special://temp."""
-    global _live_slot
+    """Return a unique live JPEG path under special://temp and prune old slots.
+
+    Using monotonic filenames instead of reusing ``preview_0..5.jpg`` prevents
+    Kodi's texture manager from displaying stale GPU-cached frames from earlier
+    scrubs or videos while still keeping at most ``_LIVE_SLOT_COUNT`` files on
+    disk.
+    """
+    global _live_seq
     live_root = _live_dir()
     try:
         os.makedirs(live_root, exist_ok=True)
     except OSError:
         _ensure_dir(live_root)
+    expired: list[str] = []
     with _live_slot_lock:
-        slot = _live_slot
-        _live_slot = (_live_slot + 1) % _LIVE_SLOT_COUNT
-    return os.path.join(live_root, f"preview_{slot}.jpg")
+        seq = _live_seq
+        _live_seq += 1
+        path = os.path.join(live_root, f"preview_{_live_session_tag}_{seq}.jpg")
+        _live_ring.append(path)
+        while len(_live_ring) > _LIVE_SLOT_COUNT:
+            expired.append(_live_ring.popleft())
+    if expired:
+        expired_set = set(expired)
+        with _live_preview_lock:
+            stale_keys = [
+                k for k, v in _live_preview_by_key.items() if v in expired_set
+            ]
+            for k in stale_keys:
+                _live_preview_by_key.pop(k, None)
+        for old_path in expired:
+            try:
+                os.remove(old_path)
+            except OSError:
+                pass
+    return path
 
 
 def _remember_live_preview(key: ThumbCacheKey, live_path: str) -> None:

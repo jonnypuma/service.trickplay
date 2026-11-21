@@ -2,80 +2,6 @@
 <settings version="1">
     <section id="service.trickplay">
         <category id="general" label="32000">
-            <group id="g0" label="32122">
-                <setting id="install_pillow" type="action" label="32172" help="32173">
-                    <level>1</level>
-                    <control type="button" format="action">
-                        <data>RunScript(service.trickplay,install_pillow)</data>
-                    </control>
-                </setting>
-                <setting id="install_generator_tools" type="action" label="32174" help="32175">
-                    <level>1</level>
-                    <control type="button" format="action">
-                        <data>RunScript(service.trickplay,install_generator_tools)</data>
-                    </control>
-                </setting>
-                <setting id="install_tools" type="action" label="32176" help="32177">
-                    <level>0</level>
-                    <control type="button" format="action">
-                        <data>RunScript(service.trickplay,install_tools)</data>
-                    </control>
-                </setting>
-                <setting id="addon_status" type="action" label="32211" help="32212">
-                    <level>0</level>
-                    <control type="button" format="action">
-                        <data>RunScript(service.trickplay,addon_status)</data>
-                    </control>
-                </setting>
-                <setting id="setup_wizard" type="action" label="32242" help="32243">
-                    <level>0</level>
-                    <control type="button" format="action">
-                        <data>RunScript(service.trickplay,setup)</data>
-                    </control>
-                </setting>
-                <setting id="skin_calibration" type="action" label="32246" help="32247">
-                    <level>1</level>
-                    <control type="button" format="action">
-                        <data>RunScript(service.trickplay,skin_calibration)</data>
-                    </control>
-                </setting>
-                <setting id="diagnostic_report" type="action" label="32248" help="32249">
-                    <level>1</level>
-                    <control type="button" format="action">
-                        <data>RunScript(service.trickplay,diagnostic_report)</data>
-                    </control>
-                </setting>
-                <setting id="install_skin_snippet_current" type="action" label="32154" help="32155">
-                    <level>0</level>
-                    <control type="button" format="action">
-                        <data>RunScript(service.trickplay,install_skin,current)</data>
-                    </control>
-                </setting>
-                <setting id="install_skin_snippet_force" type="action" label="32214" help="32215">
-                    <level>1</level>
-                    <control type="button" format="action">
-                        <data>RunScript(service.trickplay,install_skin,current,force)</data>
-                    </control>
-                </setting>
-                <setting id="install_skin_snippet_all" type="action" label="32156" help="32157">
-                    <level>1</level>
-                    <control type="button" format="action">
-                        <data>RunScript(service.trickplay,install_skin,all)</data>
-                    </control>
-                </setting>
-                <setting id="restore_skin_snippet_current" type="action" label="32178" help="32179">
-                    <level>1</level>
-                    <control type="button" format="action">
-                        <data>RunScript(service.trickplay,restore_skin,current)</data>
-                    </control>
-                </setting>
-                <setting id="restore_skin_snippet_all" type="action" label="32194" help="32195">
-                    <level>1</level>
-                    <control type="button" format="action">
-                        <data>RunScript(service.trickplay,restore_skin,all)</data>
-                    </control>
-                </setting>
-            </group>
             <group id="g1" label="32001">
                 <setting id="preferred_width" type="integer" label="32002" help="32003">
                     <level>0</level>
@@ -206,6 +132,20 @@
                     </constraints>
                     <control type="list" format="string">
                         <heading>32014</heading>
+                    </control>
+                </setting>
+                <setting id="preview_display_mode" type="string" label="32277" help="32278">
+                    <level>0</level>
+                    <default>auto</default>
+                    <constraints>
+                        <options>
+                            <option label="32279">auto</option>
+                            <option label="32280">skin</option>
+                            <option label="32281">overlay</option>
+                        </options>
+                    </constraints>
+                    <control type="list" format="string">
+                        <heading>32277</heading>
                     </control>
                 </setting>
             </group>
@@ -725,6 +665,26 @@
                     <default>true</default>
                     <control type="toggle"/>
                 </setting>
+                <setting id="show_seek_delta" type="boolean" label="32270" help="32271">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                    <dependencies>
+                        <dependency type="visible">
+                            <condition setting="show_timestamp">true</condition>
+                        </dependency>
+                    </dependencies>
+                </setting>
+                <setting id="show_chapter_name" type="boolean" label="32272" help="32273">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                    <dependencies>
+                        <dependency type="visible">
+                            <condition setting="show_timestamp">true</condition>
+                        </dependency>
+                    </dependencies>
+                </setting>
                 <setting id="preview_opacity" type="integer" label="32038" help="32039">
                     <level>0</level>
                     <default>100</default>
@@ -741,6 +701,87 @@
                     <level>0</level>
                     <default>true</default>
                     <control type="toggle"/>
+                </setting>
+            </group>
+        </category>
+        <category id="tools_skin" label="32269">
+            <group id="g0" label="32122">
+                <setting id="setup_wizard" type="action" label="32242" help="32243">
+                    <level>0</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,setup)</data>
+                    </control>
+                </setting>
+                <setting id="addon_status" type="action" label="32211" help="32212">
+                    <level>0</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,addon_status)</data>
+                    </control>
+                </setting>
+                <setting id="install_tools" type="action" label="32176" help="32177">
+                    <level>0</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,install_tools)</data>
+                    </control>
+                </setting>
+                <setting id="install_pillow" type="action" label="32172" help="32173">
+                    <level>1</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,install_pillow)</data>
+                    </control>
+                </setting>
+                <setting id="install_generator_tools" type="action" label="32174" help="32175">
+                    <level>1</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,install_generator_tools)</data>
+                    </control>
+                </setting>
+                <setting id="skin_calibration" type="action" label="32246" help="32247">
+                    <level>1</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,skin_calibration)</data>
+                    </control>
+                </setting>
+                <setting id="diagnostic_report" type="action" label="32248" help="32249">
+                    <level>1</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,diagnostic_report)</data>
+                    </control>
+                </setting>
+                <setting id="auto_reapply_skin_snippet" type="boolean" label="32274" help="32276">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="install_skin_snippet_current" type="action" label="32154" help="32155">
+                    <level>0</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,install_skin,current)</data>
+                    </control>
+                </setting>
+                <setting id="install_skin_snippet_force" type="action" label="32214" help="32215">
+                    <level>1</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,install_skin,current,force)</data>
+                    </control>
+                </setting>
+                <setting id="install_skin_snippet_all" type="action" label="32156" help="32157">
+                    <level>1</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,install_skin,all)</data>
+                    </control>
+                </setting>
+                <setting id="restore_skin_snippet_current" type="action" label="32178" help="32179">
+                    <level>1</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,restore_skin,current)</data>
+                    </control>
+                </setting>
+                <setting id="restore_skin_snippet_all" type="action" label="32194" help="32195">
+                    <level>1</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,restore_skin,all)</data>
+                    </control>
                 </setting>
             </group>
         </category>

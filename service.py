@@ -57,6 +57,7 @@ SEEKBAR_WINDOW_ID = 10115
 
 POLL_MS_IDLE = 1000
 POLL_MS_IDLE_GENERATOR = 500
+POLL_MS_PLAYBACK_IDLE = 300
 POLL_MS_MIN = 25
 POLL_MS_MAX = 250
 PLAYBACK_SCRUB_GUARD_SEC = 3.0
@@ -230,6 +231,7 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             and override == self._active_skin_override
         ):
             return
+        prev_skin_id = self._active_skin_id
         self._active_skin_id = skin_id
         self._active_skin_override = override
         profile = active_profile(force_refresh=True)
@@ -240,6 +242,19 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
                 "Merge the matching skin snippet or set Skin profile in addon settings.",
                 xbmc.LOGWARNING,
             )
+        if not force and prev_skin_id and skin_id and skin_id != prev_skin_id:
+            try:
+                from preview_overlay import invalidate_overlay_mode_cache
+
+                invalidate_overlay_mode_cache()
+            except ImportError:
+                pass
+            try:
+                from snippet_nudge import maybe_auto_reapply_snippet
+
+                maybe_auto_reapply_snippet()
+            except Exception as exc:
+                _log(f"Auto-reapply skin snippet failed: {exc}", xbmc.LOGWARNING)
 
     def _interval_ms(self) -> int:
         if self.resolution is not None:
@@ -634,6 +649,7 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
                 self.prefetch.prioritize_tile_copy(next_tile)
 
         duration_seconds = self._effective_duration_seconds()
+        play_seconds = _player_time_seconds(self.player) if seeking else None
         self.preview.show_preview(
             lookup,
             duration_seconds,
@@ -641,6 +657,7 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             eager=seeking,
             resolution=self.resolution,
             interval_ms=interval_ms,
+            play_seconds=play_seconds,
         )
         if prefetch_settings.enabled:
             self.prefetch.schedule_neighbors(
@@ -896,7 +913,15 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             return
         self.preview_visible = visible
         sync_display_settings()
-        sync_trickplay_property(PROP_PREVIEW_VISIBLE, "true" if visible else "false")
+        from preview_overlay import should_use_builtin_overlay
+
+        if should_use_builtin_overlay():
+            # Keep skin snippet hidden so built-in overlay never double-renders.
+            sync_trickplay_property(PROP_PREVIEW_VISIBLE, "false")
+            self.preview.set_overlay_visible(visible)
+        else:
+            self.preview.set_overlay_visible(False)
+            sync_trickplay_property(PROP_PREVIEW_VISIBLE, "true" if visible else "false")
         _debug(f"Preview visible -> {visible}")
 
     def _maybe_idle_heavy_work(self, seeking_active: bool) -> None:
@@ -1040,6 +1065,15 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             if generator.enabled and generator.while_idle:
                 return POLL_MS_IDLE_GENERATOR
             return POLL_MS_IDLE
+        if (
+            not self._last_poll_seek_ui
+            and not self._last_poll_scrubbing
+            and not self.preview_active
+            and not self.preview_visible
+            and not self.was_seeking
+            and not self._pending_seek_ui_warm
+        ):
+            return max(self.poll_ms, POLL_MS_PLAYBACK_IDLE)
         return self.poll_ms
 
     def poll_seek_state(self) -> None:
@@ -1070,7 +1104,7 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
         if not self._preview_allowed():
             if self.player.isPlayingVideo() and self._seek_ui_visible():
                 self._log_playback_block_once()
-            self._next_poll_ms = self.poll_ms
+            self._next_poll_ms = max(self.poll_ms, POLL_MS_PLAYBACK_IDLE)
             return
 
         self._maybe_prompt_preview_tools_install()

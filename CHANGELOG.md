@@ -6,6 +6,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 
+## [9.5.0] - 2026-11-21
+
+### Added
+
+- **Zero-skin-edit built-in overlay** — attaches non-focusable preview controls
+  directly onto `VideoFullScreen` (never stealing remote/keyboard focus) to
+  display scrubbing thumbnails on any skin without patching `DialogSeekBar.xml`.
+  Controlled by **Preview display mode** (`Auto` uses the skin snippet when
+  installed and falls back to the built-in overlay; `Skin snippet only`; or
+  `Built-in overlay (no skin edit)`).
+- **Seek delta and chapter name in the preview overlay** — publishes
+  `Trickplay.PreviewDelta` (e.g. `+1:30`, `-0:45`) and `Trickplay.PreviewChapter`
+  and appends them to `Trickplay.PreviewTime` (e.g. `12:30 (+1:30) · Opening Credits`)
+  so existing skins show them automatically. Configurable via **Show seek delta**
+  and **Show chapter name** under **Preview adjustment**.
+- **Auto-reapply skin snippet on skin updates** — optional toggle under
+  **Tools & Skin** that automatically re-installs the Trickplay overlay and
+  reloads the skin when the active skin updates or switches to a supported skin
+  without the overlay.
+
+### Changed
+
+- **Lower CPU/IPC overhead during passive playback** — backs off polling to
+  300 ms while video is playing with the seek UI closed (still reacting
+  immediately to seek events and returning to `poll_ms` as soon as the OSD
+  opens).
+- **Batched `DialogSeekBar` property writes** — resolves `Window(10115)` once
+  per preview publish batch instead of twice per property, and skips redundant
+  post-publish resync passes when the seek bar is already visible.
+- **Decluttered settings** — moved setup, diagnostics, tool installers, and skin
+  snippet actions out of **General** into a dedicated **Tools & Skin** category.
+- **Modularized sidecar storage** — extracted sidecar filesystem and atomic
+  promotion helpers from `trickplay_generator.py` into `sidecar_storage.py`.
+- **Repository cleanup** — removed stale conflict duplicates (`*-Jon.*`) and
+  unused legacy dialog XMLs.
+
 ## [9.4.0] - 2026-09-23
 
 ### Fixed

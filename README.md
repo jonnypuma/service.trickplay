@@ -153,7 +153,9 @@ Prefetch pre-crops neighbouring cells in the background. **During playback** (de
 |---|---|
 | `Trickplay.PreviewVisible` | `true` when the skin should show the preview |
 | `Trickplay.PreviewImage` | Path to a cropped preview JPEG for the active cell |
-| `Trickplay.PreviewTime` | Target position (formatted timestamp) |
+| `Trickplay.PreviewTime` | Target position (formatted timestamp, optionally with seek delta and chapter name) |
+| `Trickplay.PreviewDelta` | Seek offset relative to playhead (e.g. `+1:30`, `-0:45`) |
+| `Trickplay.PreviewChapter` | Current chapter name when available |
 | `Trickplay.PreviewSlot` | Horizontal slot index (0–100) for slide animations |
 | `Trickplay.PreviewLeft` / `PreviewLeftWide` / `PreviewTop` | Pixel position (used by universal-dynamic; slot skins use slides) |
 | `Trickplay.ShowTimestamp` | `true` when the skin should show the time label |
@@ -194,6 +196,7 @@ and reports malformed names, unsupported grids, and invalid intervals separately
 - **Interval selection** — when several sidecar folders share the same tile width (e.g. `320 - 10x10 - 5000` and `320 - 10x10 - 10000`), **Preferred interval** uses the thumbnail interval setting; **Shortest interval** picks the finest-grained previews available
 - **Seek poll interval (ms)** — refresh rate while scrubbing (default 100, range 25–250)
 - **Skin profile** — auto-detect active skin, or force a listed profile (Estuary Mod v2, Arctic Fuse 3, Aeon Nox SiLVO, Arctic Zephyr, Arctic Horizon)
+- **Preview display mode** — **Auto (skin snippet, overlay fallback)** (default: uses installed skin snippet, falls back to built-in `VideoFullScreen` overlay if none is installed), **Skin snippet only**, or **Built-in overlay (no skin edit)**
 - **Enable debug logging** — logs seek targets, preview slots, visibility toggles, and active skin profile
 
 ### Preview adjustment (Settings → Preview adjustment)
@@ -202,8 +205,15 @@ and reports malformed names, unsupported grids, and invalid intervals separately
 - **Preview horizontal / vertical offset (px)** — nudge placement @ 1080p
 - **Preview hold time (seconds)** — how long the preview stays after seeking stops (0 = follow playhead until OSD closes; default 4)
 - **Show timestamp** — seek position label under the thumbnail
+- **Show seek delta** — append seek offset relative to playhead (e.g. `+1:30`, `-0:45`) to the timestamp label
+- **Show chapter name** — append the current chapter title to the timestamp label when available
 - **Preview opacity (%)** — overall transparency (0–100)
 - **Show preview when play controls focused** — keep preview visible while the OSD play/pause row has focus (default on)
+
+### Tools & Skin (Settings → Tools & Skin)
+
+- Setup wizard, addon status, diagnostic report, skin calibration, Pillow/ffmpeg installers, and skin snippet install/restore actions
+- **Auto-reapply skin snippet on skin updates** — automatically re-install the Trickplay overlay and reload the skin when a supported active skin updates or loses its overlay (default off)
 
 ### Prefetch (Settings → Prefetch)
 

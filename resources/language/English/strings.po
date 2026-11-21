@@ -1062,3 +1062,55 @@ msgctxt "#32268"
 msgid "Rescan library"
 msgstr "Rescan library"
 
+msgctxt "#32269"
+msgid "Tools & Skin"
+msgstr "Tools & Skin"
+
+msgctxt "#32270"
+msgid "Show seek delta"
+msgstr "Show seek delta"
+
+msgctxt "#32271"
+msgid "Show how far ahead or behind the playhead you are scrubbing (e.g. +1:30 or -0:45)."
+msgstr "Show how far ahead or behind the playhead you are scrubbing (e.g. +1:30 or -0:45)."
+
+msgctxt "#32272"
+msgid "Show chapter name"
+msgstr "Show chapter name"
+
+msgctxt "#32273"
+msgid "Show the current chapter title alongside the preview timestamp when available."
+msgstr "Show the current chapter title alongside the preview timestamp when available."
+
+msgctxt "#32274"
+msgid "Auto-reapply skin snippet on skin updates"
+msgstr "Auto-reapply skin snippet on skin updates"
+
+msgctxt "#32275"
+msgid "Trickplay skin overlay automatically re-applied."
+msgstr "Trickplay skin overlay automatically re-applied."
+
+msgctxt "#32276"
+msgid "Automatically re-install the Trickplay overlay when the active skin updates or switches to a supported skin without the overlay."
+msgstr "Automatically re-install the Trickplay overlay when the active skin updates or switches to a supported skin without the overlay."
+
+msgctxt "#32277"
+msgid "Preview display mode"
+msgstr "Preview display mode"
+
+msgctxt "#32278"
+msgid "Choose whether previews render via the installed skin snippet, the built-in zero-skin-edit overlay dialog, or Auto (use skin snippet when installed, otherwise fall back to the built-in overlay)."
+msgstr "Choose whether previews render via the installed skin snippet, the built-in zero-skin-edit overlay dialog, or Auto (use skin snippet when installed, otherwise fall back to the built-in overlay)."
+
+msgctxt "#32279"
+msgid "Auto (skin snippet, overlay fallback)"
+msgstr "Auto (skin snippet, overlay fallback)"
+
+msgctxt "#32280"
+msgid "Skin snippet only"
+msgstr "Skin snippet only"
+
+msgctxt "#32281"
+msgid "Built-in overlay (no skin edit)"
+msgstr "Built-in overlay (no skin edit)"
+

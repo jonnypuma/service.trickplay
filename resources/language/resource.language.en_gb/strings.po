@@ -2,7 +2,7 @@
 # Addon: service.trickplay
 msgid ""
 msgstr ""
-"Language: en\n"
+"Language: en_GB\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
 msgctxt "#32000"
@@ -34,8 +34,8 @@ msgid "Seek poll interval (ms)"
 msgstr "Seek poll interval (ms)"
 
 msgctxt "#32007"
-msgid "How often to refresh the preview while the seek bar is active. Lower values feel smoother but use more CPU."
-msgstr "How often to refresh the preview while the seek bar is active. Lower values feel smoother but use more CPU."
+msgid "How often to refresh the preview while seeking (25–250 ms). Lower values feel smoother but use more CPU."
+msgstr "How often to refresh the preview while seeking (25–250 ms). Lower values feel smoother but use more CPU."
 
 msgctxt "#32008"
 msgid "Enable debug logging"
@@ -110,8 +110,8 @@ msgid "Prefetch during playback"
 msgstr "Prefetch during playback"
 
 msgctxt "#32201"
-msgid "While a video is playing, keep the prefetch radius (thumb indices) warm on both sides of the current playhead — not only when the seek bar opens."
-msgstr "While a video is playing, keep the prefetch radius (thumb indices) warm on both sides of the current playhead — not only when the seek bar opens."
+msgid "While a video is playing, keep the prefetch window warm on both sides of the current playhead — not only when the seek bar opens."
+msgstr "While a video is playing, keep the prefetch window warm on both sides of the current playhead — not only when the seek bar opens."
 
 msgctxt "#32202"
 msgid "Arctic Fuse 2"
@@ -174,12 +174,12 @@ msgid "While the seek OSD is open and idle, pre-crop remaining cells in the curr
 msgstr "While the seek OSD is open and idle, pre-crop remaining cells in the current sprite tile."
 
 msgctxt "#32031"
-msgid "Prefetch radius (indices)"
-msgstr "Prefetch radius (indices)"
+msgid "Prefetch window (seconds)"
+msgstr "Prefetch window (seconds)"
 
 msgctxt "#32032"
-msgid "How many trickplay thumb indices to pre-crop ahead and behind the playhead (symmetric). With a 10 s interval, 5 means about ±50 s. Higher uses more CPU and disk."
-msgstr "How many trickplay thumb indices to pre-crop ahead and behind the playhead (symmetric). With a 10 s interval, 5 means about ±50 s. Higher uses more CPU and disk."
+msgid "Seconds ahead and behind the playhead to pre-crop. 120 = ±2 minutes at any thumbnail interval. Playback uses at most 50 s so the queue is not flooded."
+msgstr "Seconds ahead and behind the playhead to pre-crop. 120 = ±2 minutes at any thumbnail interval. Playback uses at most 50 s so the queue is not flooded."
 
 msgctxt "#32033"
 msgid "Prefetch queue size"
@@ -194,8 +194,8 @@ msgid "Crop cache limit (MB)"
 msgstr "Crop cache limit (MB)"
 
 msgctxt "#32036"
-msgid "Maximum disk space for cropped preview JPEGs. Oldest files are removed first. 0 = unlimited."
-msgstr "Maximum disk space for cropped preview JPEGs. Oldest files are removed first. 0 = unlimited."
+msgid "Maximum disk space for cropped preview JPEGs (default 1000 MB). Oldest files are removed first. 0 = unlimited."
+msgstr "Maximum disk space for cropped preview JPEGs (default 1000 MB). Oldest files are removed first. 0 = unlimited."
 
 msgctxt "#32037"
 msgid "Prefetch"
@@ -354,8 +354,8 @@ msgid "Frame extraction mode"
 msgstr "Frame extraction mode"
 
 msgctxt "#32077"
-msgid "Accurate: one ffmpeg call per thumbnail, seek after input (slow, frame-accurate). Fast: seek before input per thumbnail for wide intervals, or one fps decode pass per tile when that is faster (falls back to per-frame seek if fps-batch fails). Fast seek: always one seek per thumbnail — best for weaker hardware such as Amlogic devices running CoreELEC, especially 4K or network media. Fast (batch seeks): several seek-before-input captures per ffmpeg process (small chunks) with per-frame Fast fallback; optional PyAV on local SDR. Biggest gains on local SDR files."
-msgstr "Accurate: one ffmpeg call per thumbnail, seek after input (slow, frame-accurate). Fast: seek before input per thumbnail for wide intervals, or one fps decode pass per tile when that is faster (falls back to per-frame seek if fps-batch fails). Fast seek: always one seek per thumbnail — best for weaker hardware such as Amlogic devices running CoreELEC, especially 4K or network media. Fast (batch seeks): several seek-before-input captures per ffmpeg process (small chunks) with per-frame Fast fallback; optional PyAV on local SDR. Biggest gains on local SDR files."
+msgid "Accurate: one ffmpeg call per thumbnail, seek after input (slow, frame-accurate); a failed stamp reuses the previous JPEG. Fast: seek before input per thumbnail for intervals above 5s, or one fps decode pass per tile at 5s or denser (falls back to per-frame seek if that pass is short or fails). Fast seek: always one seek per thumbnail — best for weaker hardware such as Amlogic devices running CoreELEC, especially 4K or network media. Fast (batch seeks): several seek-before-input captures per ffmpeg process (small chunks) with per-frame Fast fallback; optional PyAV on local SDR. Biggest gains on local SDR files."
+msgstr "Accurate: one ffmpeg call per thumbnail, seek after input (slow, frame-accurate); a failed stamp reuses the previous JPEG. Fast: seek before input per thumbnail for intervals above 5s, or one fps decode pass per tile at 5s or denser (falls back to per-frame seek if that pass is short or fails). Fast seek: always one seek per thumbnail — best for weaker hardware such as Amlogic devices running CoreELEC, especially 4K or network media. Fast (batch seeks): several seek-before-input captures per ffmpeg process (small chunks) with per-frame Fast fallback; optional PyAV on local SDR. Biggest gains on local SDR files."
 
 msgctxt "#32080"
 msgid "Accurate (slow)"
@@ -941,3 +941,176 @@ msgstr "Show generator diagnostics"
 msgctxt "#32238"
 msgid "Read-only report of ffmpeg build, hardware accelerators, selected decode path, and why unsupported accelerators such as rkmpp are not selected."
 msgstr "Read-only report of ffmpeg build, hardware accelerators, selected decode path, and why unsupported accelerators such as rkmpp are not selected."
+
+msgctxt "#32239"
+msgid "Trickplay overlay outdated — reinstall the skin snippet."
+msgstr "Trickplay overlay outdated — reinstall the skin snippet."
+
+msgctxt "#32240"
+msgid "The current skin is missing the trickplay overlay. Install it now?"
+msgstr "The current skin is missing the trickplay overlay. Install it now?"
+
+msgctxt "#32241"
+msgid "The current skin overlay is outdated. Reinstall the snippet now?"
+msgstr "The current skin overlay is outdated. Reinstall the snippet now?"
+
+msgctxt "#32242"
+msgid "Run setup wizard"
+msgstr "Run setup wizard"
+
+msgctxt "#32243"
+msgid "Setup is complete."
+msgstr "Setup is complete."
+
+msgctxt "#32244"
+msgid "Run the recommended setup actions now?"
+msgstr "Run the recommended setup actions now?"
+
+msgctxt "#32245"
+msgid "Setup actions finished. Reopen setup to verify the result."
+msgstr "Setup actions finished. Reopen setup to verify the result."
+
+msgctxt "#32246"
+msgid "Calibrate active skin"
+msgstr "Calibrate active skin"
+
+msgctxt "#32247"
+msgid "Save preview placement and size for the active skin."
+msgstr "Save preview placement and size for the active skin."
+
+msgctxt "#32248"
+msgid "Export diagnostic report"
+msgstr "Export diagnostic report"
+
+msgctxt "#32249"
+msgid "Report written to:\n%s"
+msgstr "Report written to:\n%s"
+
+msgctxt "#32250"
+msgid "Stock Estuary is protected by Kodi; this addon cannot modify it."
+msgstr "Stock Estuary is protected by Kodi; this addon cannot modify it."
+
+msgctxt "#32251"
+msgid "Preload all sprites on playback"
+msgstr "Preload all sprites on playback"
+
+msgctxt "#32252"
+msgid "As soon as playback starts, copy every sprite tile to local temp, decode into RAM up to the sprite RAM limit, and pre-crop cells in the background."
+msgstr "As soon as playback starts, copy every sprite tile to local temp, decode into RAM up to the sprite RAM limit, and pre-crop cells in the background."
+
+msgctxt "#32253"
+msgid "Sprite tiles in RAM"
+msgstr "Sprite tiles in RAM"
+
+msgctxt "#32254"
+msgid "How many decoded sprite JPGs to keep in RAM during playback. Each default 320×10×10 tile is about 16 MB. 0 = copy to local temp only (better for low-RAM devices)."
+msgstr "How many decoded sprite JPGs to keep in RAM during playback. Each default 320×10×10 tile is about 16 MB. 0 = copy to local temp only (better for low-RAM devices)."
+
+msgctxt "#32255"
+msgid "Cropped thumbs in RAM (MB)"
+msgstr "Cropped thumbs in RAM (MB)"
+
+msgctxt "#32256"
+msgid "Keep cropped preview JPEGs in RAM so scrubbing does not re-encode. 0 = off (better for low-RAM devices)."
+msgstr "Keep cropped preview JPEGs in RAM so scrubbing does not re-encode. 0 = off (better for low-RAM devices)."
+
+msgctxt "#32257"
+msgid "Show generator queue"
+msgstr "Show generator queue"
+
+msgctxt "#32258"
+msgid "Shows the file currently generating and the next items waiting in the idle/batch queue."
+msgstr "Shows the file currently generating and the next items waiting in the idle/batch queue."
+
+msgctxt "#32259"
+msgid "Idle: recently added only"
+msgstr "Idle: recently added only"
+
+msgctxt "#32260"
+msgid "When generating while idle, only consider videos added to the Kodi library in the last N days. Falls back to file modification time if the library query fails."
+msgstr "When generating while idle, only consider videos added to the Kodi library in the last N days. Falls back to file modification time if the library query fails."
+
+msgctxt "#32261"
+msgid "Weak device preset"
+msgstr "Weak device preset"
+
+msgctxt "#32262"
+msgid "Use Fast seek extraction and turn off HDR tone mapping and hardware decode. Recommended for CoreELEC, Amlogic, 4K, or network media."
+msgstr "Use Fast seek extraction and turn off HDR tone mapping and hardware decode. Recommended for CoreELEC, Amlogic, 4K, or network media."
+
+msgctxt "#32263"
+msgid "Applied Fast seek. HDR tone mapping and hardware decode are off."
+msgstr "Applied Fast seek. HDR tone mapping and hardware decode are off."
+
+msgctxt "#32264"
+msgid "Idle recent window (days)"
+msgstr "Idle recent window (days)"
+
+msgctxt "#32265"
+msgid "How many days of recently added library videos idle generation should consider (1–90)."
+msgstr "How many days of recently added library videos idle generation should consider (1–90)."
+
+msgctxt "#32266"
+msgid "Resume %d remaining file(s) from the previous scan? This skips walking the library again."
+msgstr "Resume %d remaining file(s) from the previous scan? This skips walking the library again."
+
+msgctxt "#32267"
+msgid "Resume"
+msgstr "Resume"
+
+msgctxt "#32268"
+msgid "Rescan library"
+msgstr "Rescan library"
+
+msgctxt "#32269"
+msgid "Tools & Skin"
+msgstr "Tools & Skin"
+
+msgctxt "#32270"
+msgid "Show seek delta"
+msgstr "Show seek delta"
+
+msgctxt "#32271"
+msgid "Show how far ahead or behind the playhead you are scrubbing (e.g. +1:30 or -0:45)."
+msgstr "Show how far ahead or behind the playhead you are scrubbing (e.g. +1:30 or -0:45)."
+
+msgctxt "#32272"
+msgid "Show chapter name"
+msgstr "Show chapter name"
+
+msgctxt "#32273"
+msgid "Show the current chapter title alongside the preview timestamp when available."
+msgstr "Show the current chapter title alongside the preview timestamp when available."
+
+msgctxt "#32274"
+msgid "Auto-reapply skin snippet on skin updates"
+msgstr "Auto-reapply skin snippet on skin updates"
+
+msgctxt "#32275"
+msgid "Trickplay skin overlay automatically re-applied."
+msgstr "Trickplay skin overlay automatically re-applied."
+
+msgctxt "#32276"
+msgid "Automatically re-install the Trickplay overlay when the active skin updates or switches to a supported skin without the overlay."
+msgstr "Automatically re-install the Trickplay overlay when the active skin updates or switches to a supported skin without the overlay."
+
+msgctxt "#32277"
+msgid "Preview display mode"
+msgstr "Preview display mode"
+
+msgctxt "#32278"
+msgid "Choose whether previews render via the installed skin snippet, the built-in zero-skin-edit overlay dialog, or Auto (use skin snippet when installed, otherwise fall back to the built-in overlay)."
+msgstr "Choose whether previews render via the installed skin snippet, the built-in zero-skin-edit overlay dialog, or Auto (use skin snippet when installed, otherwise fall back to the built-in overlay)."
+
+msgctxt "#32279"
+msgid "Auto (skin snippet, overlay fallback)"
+msgstr "Auto (skin snippet, overlay fallback)"
+
+msgctxt "#32280"
+msgid "Skin snippet only"
+msgstr "Skin snippet only"
+
+msgctxt "#32281"
+msgid "Built-in overlay (no skin edit)"
+msgstr "Built-in overlay (no skin edit)"
+
