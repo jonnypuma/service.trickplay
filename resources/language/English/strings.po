@@ -1099,12 +1099,12 @@ msgid "Preview display mode"
 msgstr "Preview display mode"
 
 msgctxt "#32278"
-msgid "Choose whether previews render via the installed skin snippet, the built-in zero-skin-edit overlay dialog, or Auto (use skin snippet when installed, otherwise fall back to the built-in overlay)."
-msgstr "Choose whether previews render via the installed skin snippet, the built-in zero-skin-edit overlay dialog, or Auto (use skin snippet when installed, otherwise fall back to the built-in overlay)."
+msgid "Choose whether previews render via the built-in zero-skin-edit overlay (default, falling back to an installed skin snippet if needed), built-in overlay only, or skin snippet only."
+msgstr "Choose whether previews render via the built-in zero-skin-edit overlay (default, falling back to an installed skin snippet if needed), built-in overlay only, or skin snippet only."
 
 msgctxt "#32279"
-msgid "Auto (skin snippet, overlay fallback)"
-msgstr "Auto (skin snippet, overlay fallback)"
+msgid "Auto (built-in overlay, skin fallback)"
+msgstr "Auto (built-in overlay, skin fallback)"
 
 msgctxt "#32280"
 msgid "Skin snippet only"
@@ -1113,4 +1113,48 @@ msgstr "Skin snippet only"
 msgctxt "#32281"
 msgid "Built-in overlay (no skin edit)"
 msgstr "Built-in overlay (no skin edit)"
+
+msgctxt "#32282"
+msgid "Aeon Fuse"
+msgstr "Aeon Fuse"
+
+msgctxt "#32283"
+msgid "Estuary (stock)"
+msgstr "Estuary (stock)"
+
+msgctxt "#32284"
+msgid "Bald"
+msgstr "Bald"
+
+msgctxt "#32285"
+msgid "Daylight"
+msgstr "Daylight"
+
+msgctxt "#32286"
+msgid "Duotone"
+msgstr "Duotone"
+
+msgctxt "#32287"
+msgid "Fold"
+msgstr "Fold"
+
+msgctxt "#32288"
+msgid "Glass"
+msgstr "Glass"
+
+msgctxt "#32289"
+msgid "Groove"
+msgstr "Groove"
+
+msgctxt "#32290"
+msgid "Majan"
+msgstr "Majan"
+
+msgctxt "#32291"
+msgid "Passepartout"
+msgstr "Passepartout"
+
+msgctxt "#32292"
+msgid "Six Degrees"
+msgstr "Six Degrees"
 

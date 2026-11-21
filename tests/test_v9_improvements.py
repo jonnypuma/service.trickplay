@@ -216,21 +216,25 @@ class BuiltInOverlayTests(unittest.TestCase):
 
         with patch.object(preview_overlay, "preview_display_mode", return_value="overlay"):
             self.assertTrue(preview_overlay.should_use_builtin_overlay())
+            self.assertFalse(preview_overlay.can_fallback_to_skin_snippet())
 
         with patch.object(preview_overlay, "preview_display_mode", return_value="skin"):
             self.assertFalse(preview_overlay.should_use_builtin_overlay())
+            self.assertFalse(preview_overlay.can_fallback_to_skin_snippet())
 
         with (
             patch.object(preview_overlay, "preview_display_mode", return_value="auto"),
             patch.object(preview_overlay, "_active_skin_has_snippet", return_value=True),
         ):
-            self.assertFalse(preview_overlay.should_use_builtin_overlay())
+            self.assertTrue(preview_overlay.should_use_builtin_overlay())
+            self.assertTrue(preview_overlay.can_fallback_to_skin_snippet())
 
         with (
             patch.object(preview_overlay, "preview_display_mode", return_value="auto"),
             patch.object(preview_overlay, "_active_skin_has_snippet", return_value=False),
         ):
             self.assertTrue(preview_overlay.should_use_builtin_overlay())
+            self.assertFalse(preview_overlay.can_fallback_to_skin_snippet())
 
     def test_snippet_nudge_suppressed_in_forced_overlay_mode(self) -> None:
         import preview_overlay
@@ -324,6 +328,125 @@ class BuiltInOverlayTests(unittest.TestCase):
                 self.assertEqual(len(set(paths)), len(paths))
                 remaining = os.listdir(os.path.join(tmp, "live"))
                 self.assertEqual(len(remaining), thumb_cropper._LIVE_SLOT_COUNT)
+
+
+class AeonFuseProfileTests(unittest.TestCase):
+    def test_aeon_fuse_skin_id_detected(self) -> None:
+        from skin_profiles import AEON_FUSE, is_known_skin, profile_for_skin_id
+
+        self.assertTrue(is_known_skin("skin.aeon.fuse"))
+        self.assertEqual(profile_for_skin_id("skin.aeon.fuse"), AEON_FUSE)
+        self.assertEqual(profile_for_skin_id("unknown", override="aeon_fuse"), AEON_FUSE)
+
+    def test_aeon_fuse_small_osd_and_big_osd_geometry(self) -> None:
+        import xbmc
+        from skin_profiles import AEON_FUSE, SkinProfile
+
+        # Small OSD with VGlass compact bar
+        with (
+            patch.object(SkinProfile, "full_osd_visible", return_value=False),
+            patch.object(
+                xbmc,
+                "getCondVisibility",
+                side_effect=lambda expr: expr == "Skin.HasSetting(aeon.vglass)",
+            ),
+        ):
+            self.assertEqual(AEON_FUSE.active_seekbar(), (292, 912, 1330))
+
+        # Big OSD (Aeon / VGlass)
+        with (
+            patch.object(SkinProfile, "full_osd_visible", return_value=True),
+            patch.object(xbmc, "getCondVisibility", return_value=False),
+        ):
+            self.assertEqual(AEON_FUSE.active_seekbar(), (560, 740, 1300))
+
+        # Big OSD (Fused Glass)
+        with (
+            patch.object(SkinProfile, "full_osd_visible", return_value=True),
+            patch.object(
+                xbmc,
+                "getCondVisibility",
+                side_effect=lambda expr: expr == "Skin.HasSetting(aeon.fglass)",
+            ),
+        ):
+            self.assertEqual(AEON_FUSE.active_seekbar(), (388, 726, 1404))
+
+    def test_all_new_installed_skin_profiles_detected(self) -> None:
+        from skin_profiles import (
+            BALD,
+            DAYLIGHT,
+            DUOTONE,
+            ESTUARY,
+            ESTUARY_MODV2,
+            FOLD,
+            GLASS,
+            GROOVE,
+            MAJAN,
+            PASSEPARTOUT,
+            SIXDEGREES,
+            is_known_skin,
+            profile_for_skin_id,
+        )
+
+        cases = (
+            ("skin.estuary", ESTUARY),
+            ("skin.estuary.modv2", ESTUARY_MODV2),
+            ("skin.bald", BALD),
+            ("skin.daylight", DAYLIGHT),
+            ("skin.duotone", DUOTONE),
+            ("skin.fold", FOLD),
+            ("skin.glass", GLASS),
+            ("skin.groove", GROOVE),
+            ("skin.majan", MAJAN),
+            ("skin.passepartout", PASSEPARTOUT),
+            ("skin.sixdegrees", SIXDEGREES),
+        )
+        for skin_id, expected in cases:
+            with self.subTest(skin_id=skin_id):
+                self.assertTrue(is_known_skin(skin_id))
+                self.assertIs(profile_for_skin_id(skin_id), expected)
+
+    def test_refresh_placement_repositions_on_small_to_big_osd_switch(self) -> None:
+        import osd_layout
+        import preview_dialog
+        from skin_profiles import AEON_FUSE, SkinProfile
+        from trickplay_resolver import TrickplayLookup
+
+        controller = preview_dialog.PreviewDialogController("/addon")
+        lookup = TrickplayLookup(
+            tile_path="/tmp/0.jpg",
+            col=0,
+            row=0,
+            thumb_width=320,
+            thumb_height=180,
+            thumb_index=0,
+            target_second=300,
+        )
+        with (
+            patch.object(osd_layout, "active_profile", return_value=AEON_FUSE),
+            patch("skin_profiles.active_profile", return_value=AEON_FUSE),
+            patch.object(SkinProfile, "active_seekbar", return_value=(292, 912, 1330)),
+            patch.object(preview_dialog, "_set_properties"),
+            patch.object(controller, "_sync_overlay") as mock_sync,
+        ):
+            controller._publish_preview_state(lookup, 600, "/tmp/thumb.jpg")
+            small_top = controller._last_placement.top
+
+            # Still small OSD -> no refresh needed
+            self.assertFalse(controller.refresh_placement_if_needed())
+
+        with (
+            patch.object(osd_layout, "active_profile", return_value=AEON_FUSE),
+            patch("skin_profiles.active_profile", return_value=AEON_FUSE),
+            patch.object(SkinProfile, "active_seekbar", return_value=(560, 740, 1300)),
+            patch.object(preview_dialog, "_set_properties"),
+            patch.object(controller, "_sync_overlay") as mock_sync,
+        ):
+            # Switched to big OSD -> repositions immediately
+            self.assertTrue(controller.refresh_placement_if_needed())
+            big_top = controller._last_placement.top
+            self.assertLess(big_top, small_top)
+            mock_sync.assert_called_once()
 
 
 if __name__ == "__main__":

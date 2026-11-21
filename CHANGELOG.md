@@ -6,6 +6,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 
+## [9.5.1] - 2026-11-22
+
+### Added
+
+- **Aeon Fuse skin profile (`skin.aeon.fuse`)** — dedicated small OSD (VGlass
+  compact seekbar) and big OSD (Aeon / VGlass and Fused Glass) geometry, with
+  automatic switching between small and big OSD states.
+- **Additional skin profiles** — added dedicated profiles for **Estuary (stock)**,
+  **Bald** (small & big OSD), **Daylight** (small & big OSD), **Glass** (small &
+  big OSD), **Duotone**, **Fold**, **Groove**, **Majan**, **Passepartout**, and
+  **Six Degrees**.
+
+### Changed
+
+- **Built-in overlay is now the default display method** — `Preview display mode`
+  defaults to **Auto (built-in overlay, skin fallback)**, rendering via
+  non-focusable `VideoFullScreen` controls with zero skin edits and falling back
+  to an installed skin snippet if needed.
+- **Verified existing skin profiles** — updated **Arctic Horizon 2** / **AH2.1
+  Arizen** to match `view_pad=80` `(80, 720, 1760)` and added full-OSD `-74 px`
+  lift geometry for **Arctic Zephyr**.
+
+### Fixed
+
+- **Preview repositions when switching between Small OSD and Big OSD** —
+  refresh placement and built-in overlay coordinates when opening or closing the
+  full OSD while a preview is already visible (even when scrubbing has stopped).
+
 ## [9.5.0] - 2026-11-21
 
 ### Added
@@ -13,9 +41,6 @@ From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 - **Zero-skin-edit built-in overlay** — attaches non-focusable preview controls
   directly onto `VideoFullScreen` (never stealing remote/keyboard focus) to
   display scrubbing thumbnails on any skin without patching `DialogSeekBar.xml`.
-  Controlled by **Preview display mode** (`Auto` uses the skin snippet when
-  installed and falls back to the built-in overlay; `Skin snippet only`; or
-  `Built-in overlay (no skin edit)`).
 - **Seek delta and chapter name in the preview overlay** — publishes
   `Trickplay.PreviewDelta` (e.g. `+1:30`, `-0:45`) and `Trickplay.PreviewChapter`
   and appends them to `Trickplay.PreviewTime` (e.g. `12:30 (+1:30) · Opening Credits`)

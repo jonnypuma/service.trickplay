@@ -95,11 +95,13 @@ def _active_skin_has_snippet() -> bool:
 
 def should_use_builtin_overlay() -> bool:
     mode = preview_display_mode()
-    if mode == DISPLAY_MODE_OVERLAY:
-        return True
     if mode == DISPLAY_MODE_SKIN:
         return False
-    return not _active_skin_has_snippet()
+    return True
+
+
+def can_fallback_to_skin_snippet() -> bool:
+    return preview_display_mode() == DISPLAY_MODE_AUTO and _active_skin_has_snippet()
 
 
 def blocking_dialog_visible() -> bool:

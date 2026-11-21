@@ -432,7 +432,11 @@ class PreviewDialogController:
         self._requested_key: tuple[str, int, int, int, int] | None = None
         self._shown_thumb_index = -1
         self._last_thumb_path: str | None = None
-        self._last_placement_key: tuple[int, int, float, bool, str] | None = None
+        self._last_lookup: TrickplayLookup | None = None
+        self._last_duration = 0
+        self._last_player: xbmc.Player | None = None
+        self._last_play_seconds: int | None = None
+        self._last_placement_key: tuple[int, int, float, bool, str, tuple[int, int, int]] | None = None
         self._last_placement = None
         self._last_scrub_at = 0.0
         self._last_scrub_thumb_index = -1
@@ -450,16 +454,17 @@ class PreviewDialogController:
     def detach_overlay(self) -> None:
         self.hide_preview()
 
-    def set_overlay_visible(self, visible: bool) -> None:
+    def set_overlay_visible(self, visible: bool) -> bool:
         with self._crop_lock:
             self._overlay_visible_requested = visible
             state = self._overlay_state
             self._overlay_dirty = False
         if not visible or not should_use_builtin_overlay():
             self._overlay.hide()
-            return
-        if state is not None:
-            self._overlay.show_or_update(state)
+            return False
+        if state is None:
+            return True
+        return self._overlay.show_or_update(state)
 
     def _sync_overlay(self) -> None:
         with self._crop_lock:
@@ -497,6 +502,10 @@ class PreviewDialogController:
         self._requested_key = None
         self._shown_thumb_index = -1
         self._last_thumb_path = None
+        self._last_lookup = None
+        self._last_duration = 0
+        self._last_player = None
+        self._last_play_seconds = None
         self._last_placement_key = None
         self._last_placement = None
         self._last_scrub_at = 0.0
@@ -543,13 +552,16 @@ class PreviewDialogController:
         duration_seconds: int,
         player: xbmc.Player | None,
         layout: str,
-    ) -> tuple[int, int, float, bool, str]:
+    ) -> tuple[int, int, float, bool, str, tuple[int, int, int]]:
+        from skin_profiles import active_profile
+
         return (
             lookup.target_second,
             max(duration_seconds, 0),
             display_aspect_ratio(lookup, player),
             show_timestamp_enabled(),
             layout,
+            active_profile().active_seekbar(),
         )
 
     def _placement_properties(
@@ -640,6 +652,10 @@ class PreviewDialogController:
             updates[PROP_PREVIEW_TIME] = None
 
         layout = preview_layout_mode()
+        self._last_lookup = lookup
+        self._last_duration = duration_seconds
+        self._last_player = player
+        self._last_play_seconds = play_seconds
         placement_key = self._placement_key(lookup, duration_seconds, player, layout)
         if placement_key != self._last_placement_key:
             updates.update(
@@ -689,6 +705,28 @@ class PreviewDialogController:
             with self._crop_lock:
                 self._overlay_state = overlay_state
                 self._overlay_dirty = True
+
+    def refresh_placement_if_needed(self) -> bool:
+        """Re-publish placement & overlay position if OSD mode or geometry changed."""
+        lookup = self._last_lookup
+        if lookup is None:
+            return False
+        layout = preview_layout_mode()
+        placement_key = self._placement_key(
+            lookup, self._last_duration, self._last_player, layout
+        )
+        if placement_key == self._last_placement_key:
+            return False
+        self._publish_preview_state(
+            lookup,
+            self._last_duration,
+            self._last_thumb_path,
+            self._last_player,
+            keep_existing_image=True,
+            play_seconds=self._last_play_seconds,
+        )
+        self._sync_overlay()
+        return True
 
     def show_preview(
         self,

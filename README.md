@@ -6,14 +6,15 @@
 
 Kodi background service that can generate/show **Jellyfin trickplay** or custom trickplay thumbnails (tile grid, duration and resolution can be customized).
 
-## Skin integration required
+## Display mode & skin coordinates
 
-The addon runs as a service that crops thumbnails and publishes window properties.
-On first use, the setup wizard checks Pillow, ffmpeg, and the active skin overlay
-and offers the required actions. Your active Kodi skin must still display the
-published preview properties.
+By default (**Preview display mode → Auto (built-in overlay, skin fallback)**), the addon renders scrubbing thumbnails directly onto Kodi's `VideoFullScreen` window using non-focusable Python controls — **no skin XML edits are required** (and if the built-in overlay cannot attach, it automatically falls back to an installed skin snippet).
 
-For each skin you use, you must merge trickplay preview controls from this repo into that skin’s own **`DialogSeekBar.xml`**.
+Even with the built-in overlay, the addon **still relies on skin-specific seek bar coordinates** from **`skin_profiles.py`** so the thumbnail tracks accurately above your skin's seek bar (including Small OSD vs Big OSD layouts where applicable). Unknown skins fall back to Estuary Mod v2 geometry and can be aligned with **Skin calibration** or **Preview adjustment** offsets in settings.
+
+### Optional skin snippet integration (fallback / native skin animations)
+
+If you prefer skin-rendered animations or set **Preview display mode** to **Skin snippet only**, you can optionally merge a trickplay preview snippet into your skin’s own **`DialogSeekBar.xml`** (or `VideoFullScreen.xml` for Bello).
 
 The reference snippets in this addon are:
 
@@ -70,21 +71,32 @@ The service detects your active Kodi skin (`xbmc.gui` addon id) and selects seek
 | Estuary Mod v2 | `skin.estuary.modv2`, `skin.estuary.mod`, … | 460, 990, 1430 (+ wide 30, 990, 1860) |
 | Arctic Fuse 3 | `skin.arctic.fuse.3`, … | 240, 772, 1440 |
 | Arctic Fuse 2 | `skin.arctic.fuse.2`, … | 240, 772, 1440 |
+| Aeon Fuse | `skin.aeon.fuse` | Small OSD 292, 912, 1330; Big OSD 560, 740, 1300 (Fused Glass 388, 726, 1404) |
 | Aeon Nox SiLVO | `skin.aeon.nox.silvo`, `skin.aeon.nox`, … | 0, 1039, 1920 |
 | Arctic Zephyr | `skin.arctic.zephyr`, … | 60, 1060, 1800 |
 | Arctic Zephyr 2 Resurrection | `skin.arctic.zephyr.2.resurrection.mod`, … | 60, 1060, 1800 |
 | Arctic Zephyr Rounded | `skin.arctic.zephyr.rounded`, … | 130, 962, 1660 |
 | Arctic Horizon | `skin.arctic.horizon`, … | 40, 920, 1840 |
-| Arctic Horizon 2 | `skin.arctic.horizon.2`, … | 20, 720, 1840 |
-| Arctic Horizon 2.1 Arizen | `skin.arctic.horizon.2.1.arizen`, … | 20, 720, 1840 |
+| Arctic Horizon 2 | `skin.arctic.horizon.2`, … | 80, 720, 1760 |
+| Arctic Horizon 2.1 Arizen | `skin.arctic.horizon.2.1.arizen`, … | 80, 720, 1760 |
+| Bald | `skin.bald` | Small OSD 264, 924, 1392; Big OSD 264, 824, 1392 |
 | Bello | `skin.bello`, `skin.bello.9`, `skin.bello.10`, … | 478, 560, 320 (center seek OSD in `VideoFullScreen.xml`) |
 | Bingie | `skin.bingie`, … | 384, 957, 1152 (+ wide 525, 934, 700 classic OSD) |
+| Daylight | `skin.daylight` | Small OSD 292, 912, 1330; Big OSD 292, 700, 1330 |
+| Duotone | `skin.duotone` | 64, 1008, 1792 |
+| Estuary (stock) | `skin.estuary` | 0, 960, 1920 |
+| Fold | `skin.fold` | 96, 1037, 1728 |
+| Glass | `skin.glass` | Small OSD 292, 912, 1330; Big OSD 292, 700, 1330 |
+| Groove | `skin.groove` | 150, 845, 1620 |
+| Majan | `skin.majan` | 96, 982, 1728 |
+| Passepartout | `skin.passepartout` | 300, 862, 1320 |
+| Six Degrees | `skin.sixdegrees` | 108, 944, 1704 |
 
 For **Arctic Fuse 3** and **Arctic Fuse 2**, the snippet includes preview groups **94090** (overlay root), **94100** (seek-bar aligned via PreviewSlot slides 0–100), and **94103** (centered above the seek bar at the same height as minimal mode when full OSD is open). The service sets `Trickplay.PreviewLayout` to `seekbar` or `center` automatically. Re-install from the matching `DialogSeekBar-skin.arctic.fuse.*.xml` if you installed an older snippet missing **94100** / **94103**.
 
-Unknown skins fall back to Estuary Mod v2 geometry and log a warning. Override manually under **Add-on settings → Skin profile** if auto-detect is wrong.
+Unknown skins fall back to Estuary Mod v2 geometry and log a warning. Override manually under **Add-on settings → Skin profile**, or fine-tune placement with **Skin calibration** / **Preview adjustment** offsets if auto-detect is off.
 
-You still must merge the matching XML snippet. Set the correct **Skin profile** in add-on settings. Most dedicated skins use **PreviewSlot** slide animations (101 slots); the universal-dynamic snippet binds `Trickplay.PreviewLeft/Top` for skins where `$INFO` coordinates work.
+When using **Skin snippet only** mode (or configuring the skin snippet fallback), merge the matching XML snippet and set the correct **Skin profile** in add-on settings. Most dedicated skins use **PreviewSlot** slide animations (101 slots); the universal-dynamic snippet binds `Trickplay.PreviewLeft/Top` for skins where `$INFO` coordinates work.
 
 ### What to read in your skin
 
@@ -103,16 +115,16 @@ The service positions previews using geometry derived from those values. If they
 
 Seek bar layout is defined per skin in **`skin_profiles.py`** and applied automatically. Each profile supplies 1080p coordinates `(left, top, width)` used to compute **`Trickplay.PreviewSlot`** (0–100, 101 slots) and `PreviewLeft`/`PreviewTop`. Dedicated skin snippets use slot-slide animations matched to that geometry.
 
-To add a new skin, define a profile in `skin_profiles.py`, add a `DialogSeekBar-skin.*.xml` snippet, and map the skin addon id in `PROFILES_BY_SKIN_ID`.
+To add a new skin, define its seek bar coordinates `(left, top, width)` (and optional `seekbar_full_osd` for Big OSD) in `skin_profiles.py` and map the skin addon id in `PROFILES_BY_SKIN_ID`. Adding a `DialogSeekBar-skin.*.xml` snippet is optional unless you want native skin-rendered animations.
 
-### Merge checklist
+### Merge checklist (optional skin snippet mode)
 
 1. Copy the **`94090`** trickplay overlay group from `resources/skin-snippet/DialogSeekBar-skin.estuary.modv2.xml` into your skin’s `DialogSeekBar.xml` (as a top-level control, not nested inside unrelated groups).
 2. Confirm preview visibility uses `Trickplay.PreviewVisible` (set by the service).
 3. Confirm group **94100** has PreviewSlot slide animations covering slots **0–100** (or uses `$INFO` PreviewLeft on skins that support it).
 4. Reload the skin or restart Kodi after changes.
 
-Without this merge, the service will still load trickplay data and log preview updates, but **nothing will appear on screen**.
+Without this merge, **Skin snippet only** mode will still load trickplay data and log preview updates, but nothing will appear on screen (use the default **Auto** or **Built-in overlay** mode if you don't want to edit skin XMLs).
 
 ### Skin: hide seek OSD during Skippy skips
 
@@ -184,7 +196,7 @@ and reports malformed names, unsupported grids, and invalid intervals separately
 ## Requirements
 
 - Local or NFS media files with Jellyfin trickplay sidecars (`Save trickplay with media` enabled in Jellyfin), **or** use the built-in generator (see below)
-- **Skin edit** to `DialogSeekBar.xml` (or `VideoFullScreen.xml` for Bello) — see above
+- **Skin profile coordinates** in `skin_profiles.py` (or **Skin calibration** / **Preview adjustment** offsets for unlisted skins) — no skin XML edit is required with the default built-in overlay; **skin snippet edits** to `DialogSeekBar.xml` (or `VideoFullScreen.xml` for Bello) are optional for fallback or **Skin snippet only** mode
 - **Pillow** — used for cropping preview cells and sidecar dimension probing. Kodi/CoreELEC installations commonly already provide Pillow, so no download is normally required; **Install preview tools** offers a bundled copy only when the runtime cannot import it.
 - **ffmpeg** and **ffprobe** — required only for trickplay **generation** (and HDR tone mapping); auto-installed via **Install preview tools** when the generator or HDR tone mapping is enabled, batch **Run**, or manual install under `/storage/.kodi/system/ffmpeg/` (CoreELEC) / `addon_data/.../system/ffmpeg/` (Windows)
 
@@ -196,7 +208,7 @@ and reports malformed names, unsupported grids, and invalid intervals separately
 - **Interval selection** — when several sidecar folders share the same tile width (e.g. `320 - 10x10 - 5000` and `320 - 10x10 - 10000`), **Preferred interval** uses the thumbnail interval setting; **Shortest interval** picks the finest-grained previews available
 - **Seek poll interval (ms)** — refresh rate while scrubbing (default 100, range 25–250)
 - **Skin profile** — auto-detect active skin, or force a listed profile (Estuary Mod v2, Arctic Fuse 3, Aeon Nox SiLVO, Arctic Zephyr, Arctic Horizon)
-- **Preview display mode** — **Auto (skin snippet, overlay fallback)** (default: uses installed skin snippet, falls back to built-in `VideoFullScreen` overlay if none is installed), **Skin snippet only**, or **Built-in overlay (no skin edit)**
+- **Preview display mode** — **Auto (built-in overlay, skin fallback)** (default: renders via non-focusable `VideoFullScreen` controls with zero skin edits, falling back to an installed skin snippet if needed), **Built-in overlay (no skin edit)**, or **Skin snippet only**
 - **Enable debug logging** — logs seek targets, preview slots, visibility toggles, and active skin profile
 
 ### Preview adjustment (Settings → Preview adjustment)

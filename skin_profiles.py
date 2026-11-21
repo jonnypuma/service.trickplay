@@ -31,6 +31,7 @@ class SkinProfile:
     seekbar: tuple[int, int, int]  # left, top, width @ 1080p
     seekbar_focus_id: int
     seekbar_wide: tuple[int, int, int] | None = None
+    seekbar_full_osd: tuple[int, int, int] | None = None
     osd_button_group_id: int | None = None
     osd_button_ids: tuple[int, ...] = ()
     full_osd_window_ids: tuple[int, ...] = ()
@@ -91,6 +92,24 @@ class SkinProfile:
             return xbmc.getCondVisibility(f"[{expr}]")
         return False
 
+    def active_seekbar(self) -> tuple[int, int, int]:
+        """Return the active (left, top, width) seekbar geometry for the current OSD state."""
+        if self.key == "aeon_fuse":
+            try:
+                import xbmc
+            except ImportError:  # pragma: no cover
+                return self.seekbar
+            if self.full_osd_visible():
+                if xbmc.getCondVisibility("Skin.HasSetting(aeon.fglass)"):
+                    return (388, 726, 1404)
+                return self.seekbar_full_osd or (560, 740, 1300)
+            if xbmc.getCondVisibility("Skin.HasSetting(aeon.vglass)"):
+                return self.seekbar
+            return self.seekbar_full_osd or (560, 740, 1300)
+        if self.seekbar_full_osd is not None and self.full_osd_visible():
+            return self.seekbar_full_osd
+        return self.seekbar
+
     def clears_preview_on_osd_handoff(self) -> bool:
         """True when opening full video OSD replaces the compact seek bar (Fuse-style)."""
         return self.key in ("arctic_fuse_2", "arctic_fuse_3")
@@ -144,11 +163,12 @@ AEON_NOX_SILVO = SkinProfile(
     osd_button_group_id=202,
 )
 
-# jurialmunkey/skin.arctic.zephyr — SidePad ~60, bar near bottom (110r panel).
+# jurialmunkey/skin.arctic.zephyr — SidePad ~60, bar near bottom (slides -74 when full OSD open).
 ARCTIC_ZEPHYR = SkinProfile(
     key="arctic_zephyr",
     label="Arctic Zephyr",
     seekbar=(60, 1060, 1800),
+    seekbar_full_osd=(60, 986, 1800),
     seekbar_focus_id=401,
     osd_button_ids=tuple(range(11, 20)),
 )
@@ -162,20 +182,20 @@ ARCTIC_HORIZON = SkinProfile(
     osd_button_ids=tuple(range(11, 20)),
 )
 
-# jurialmunkey/skin.arctic.horizon.2 — view_pad ~20, progress bar (20, 720, 1840).
+# jurialmunkey/skin.arctic.horizon.2 — view_pad=80, progress bar (80, 720, 1760).
 ARCTIC_HORIZON_2 = SkinProfile(
     key="arctic_horizon_2",
     label="Arctic Horizon 2",
-    seekbar=(20, 720, 1840),
+    seekbar=(80, 720, 1760),
     seekbar_focus_id=401,
     osd_button_ids=tuple(range(11, 20)),
 )
 
-# AH2.1 Arizen fork (skin.arctic.horizon.2.1.arizen) — same bar geometry as AH2 for now.
+# AH2.1 Arizen fork (skin.arctic.horizon.2.1.arizen) — same bar geometry as AH2.
 ARCTIC_HORIZON_2_ARIZEN = SkinProfile(
     key="arctic_horizon_2_1_arizen",
     label="Arctic Horizon 2.1 Arizen",
-    seekbar=(20, 720, 1840),
+    seekbar=(80, 720, 1760),
     seekbar_focus_id=401,
     osd_button_ids=tuple(range(11, 20)),
 )
@@ -226,12 +246,117 @@ BINGIE = SkinProfile(
     osd_button_group_id=200,
 )
 
+# skin.aeon.fuse — small OSD (VGlass compact: 292, 912, 1330) & big OSD (Aeon/VGlass: 560, 740, 1300; Fused Glass: 388, 726, 1404).
+AEON_FUSE = SkinProfile(
+    key="aeon_fuse",
+    label="Aeon Fuse",
+    seekbar=(292, 912, 1330),
+    seekbar_full_osd=(560, 740, 1300),
+    seekbar_focus_id=87,
+    osd_button_group_id=200,
+)
+
+# Stock Kodi Estuary (skin.estuary) — bottom 0, height 190, progress at top=70 (y=960), full width.
+ESTUARY = SkinProfile(
+    key="estuary",
+    label="Estuary (stock)",
+    seekbar=(0, 960, 1920),
+    seekbar_focus_id=87,
+    osd_button_group_id=200,
+)
+
+# skin.bald — slider (264, 924, 1392); Bald_OSDLift slides -100 when OSD controls are up.
+BALD = SkinProfile(
+    key="bald",
+    label="Bald",
+    seekbar=(264, 924, 1392),
+    seekbar_full_osd=(264, 824, 1392),
+    seekbar_focus_id=401,
+    osd_button_group_id=200,
+)
+
+# skin.daylight — dlosd_track_x=292, dlosd_track_w=1330; compact panel top=862, full OSD panel top=686.
+DAYLIGHT = SkinProfile(
+    key="daylight",
+    label="Daylight",
+    seekbar=(292, 912, 1330),
+    seekbar_full_osd=(292, 700, 1330),
+    seekbar_focus_id=401,
+    osd_button_group_id=200,
+)
+
+# skin.glass — Daylight OSD layout (dlosd_track_x=292, dlosd_track_w=1330).
+GLASS = SkinProfile(
+    key="glass",
+    label="Glass",
+    seekbar=(292, 912, 1330),
+    seekbar_full_osd=(292, 700, 1330),
+    seekbar_focus_id=401,
+    osd_button_group_id=200,
+)
+
+# skin.duotone — page_margin=64, page_width=1792, slider top=1008.
+DUOTONE = SkinProfile(
+    key="duotone",
+    label="Duotone",
+    seekbar=(64, 1008, 1792),
+    seekbar_focus_id=401,
+    osd_button_group_id=200,
+)
+
+# skin.fold — progress bar (96, 1037, 1728).
+FOLD = SkinProfile(
+    key="fold",
+    label="Fold",
+    seekbar=(96, 1037, 1728),
+    seekbar_focus_id=401,
+    osd_button_group_id=200,
+)
+
+# skin.groove — progress bar (150, 845, 1620).
+GROOVE = SkinProfile(
+    key="groove",
+    label="Groove",
+    seekbar=(150, 845, 1620),
+    seekbar_focus_id=401,
+    osd_button_group_id=200,
+)
+
+# skin.majan — page_margin=96, page_width=1728, slider top=982.
+MAJAN = SkinProfile(
+    key="majan",
+    label="Majan",
+    seekbar=(96, 982, 1728),
+    seekbar_focus_id=401,
+    osd_button_group_id=200,
+)
+
+# skin.passepartout — slider 401 (300, 862, 1320).
+PASSEPARTOUT = SkinProfile(
+    key="passepartout",
+    label="Passepartout",
+    seekbar=(300, 862, 1320),
+    seekbar_focus_id=401,
+    osd_button_group_id=200,
+)
+
+# skin.sixdegrees — progress bar (108, 944, 1704).
+SIXDEGREES = SkinProfile(
+    key="sixdegrees",
+    label="Six Degrees",
+    seekbar=(108, 944, 1704),
+    seekbar_focus_id=401,
+    osd_button_group_id=200,
+)
+
 DEFAULT_PROFILE = ESTUARY_MODV2
 
 PROFILES_BY_KEY: dict[str, SkinProfile] = {
     ESTUARY_MODV2.key: ESTUARY_MODV2,
+    ESTUARY.key: ESTUARY,
     ARCTIC_FUSE_3.key: ARCTIC_FUSE_3,
     ARCTIC_FUSE_2.key: ARCTIC_FUSE_2,
+    AEON_FUSE.key: AEON_FUSE,
     AEON_NOX_SILVO.key: AEON_NOX_SILVO,
     ARCTIC_ZEPHYR.key: ARCTIC_ZEPHYR,
     ARCTIC_ZEPHYR_ROUNDED.key: ARCTIC_ZEPHYR_ROUNDED,
@@ -239,16 +364,27 @@ PROFILES_BY_KEY: dict[str, SkinProfile] = {
     ARCTIC_HORIZON.key: ARCTIC_HORIZON,
     ARCTIC_HORIZON_2.key: ARCTIC_HORIZON_2,
     ARCTIC_HORIZON_2_ARIZEN.key: ARCTIC_HORIZON_2_ARIZEN,
+    BALD.key: BALD,
     BELLO.key: BELLO,
     BINGIE.key: BINGIE,
+    DAYLIGHT.key: DAYLIGHT,
+    DUOTONE.key: DUOTONE,
+    FOLD.key: FOLD,
+    GLASS.key: GLASS,
+    GROOVE.key: GROOVE,
+    MAJAN.key: MAJAN,
+    PASSEPARTOUT.key: PASSEPARTOUT,
+    SIXDEGREES.key: SIXDEGREES,
 }
 
 PROFILES_BY_SKIN_ID: dict[str, SkinProfile] = {
     "skin.estuary.modv2": ESTUARY_MODV2,
     "skin.estuary.mod": ESTUARY_MODV2,
+    "skin.estuary": ESTUARY,
     "skin.arctic.fuse.3": ARCTIC_FUSE_3,
     "skin.arctic.fuse.2": ARCTIC_FUSE_2,
     "skin.arctic.fuse": ARCTIC_FUSE_3,
+    "skin.aeon.fuse": AEON_FUSE,
     "skin.aeon.nox.silvo": AEON_NOX_SILVO,
     "skin.aeon.nox": AEON_NOX_SILVO,
     "skin.arctic.zephyr.2.resurrection.mod": ARCTIC_ZEPHYR_2_RESURRECTION,
@@ -258,10 +394,19 @@ PROFILES_BY_SKIN_ID: dict[str, SkinProfile] = {
     "skin.arctic.horizon.2.1.arizen": ARCTIC_HORIZON_2_ARIZEN,
     "skin.arctic.horizon.2": ARCTIC_HORIZON_2,
     "skin.arctic.horizon": ARCTIC_HORIZON,
+    "skin.bald": BALD,
     "skin.bello.10": BELLO,
     "skin.bello.9": BELLO,
     "skin.bello": BELLO,
     "skin.bingie": BINGIE,
+    "skin.daylight": DAYLIGHT,
+    "skin.duotone": DUOTONE,
+    "skin.fold": FOLD,
+    "skin.glass": GLASS,
+    "skin.groove": GROOVE,
+    "skin.majan": MAJAN,
+    "skin.passepartout": PASSEPARTOUT,
+    "skin.sixdegrees": SIXDEGREES,
 }
 
 # Substrings matched against normalized skin ids (longest wins via ordered list).
@@ -275,6 +420,7 @@ SKIN_ID_MARKERS: tuple[tuple[str, SkinProfile], ...] = (
     ("arctic.fuse", ARCTIC_FUSE_3),
     ("arctic.zephyr", ARCTIC_ZEPHYR),
     ("arctic.horizon", ARCTIC_HORIZON),
+    ("aeon.fuse", AEON_FUSE),
     ("aeon.nox.silvo", AEON_NOX_SILVO),
     ("aeon.nox", AEON_NOX_SILVO),
     ("bello.10", BELLO),
@@ -283,6 +429,16 @@ SKIN_ID_MARKERS: tuple[tuple[str, SkinProfile], ...] = (
     ("bingie", BINGIE),
     ("estuary.modv2", ESTUARY_MODV2),
     ("estuary.mod", ESTUARY_MODV2),
+    ("estuary", ESTUARY),
+    ("passepartout", PASSEPARTOUT),
+    ("sixdegrees", SIXDEGREES),
+    ("daylight", DAYLIGHT),
+    ("duotone", DUOTONE),
+    ("groove", GROOVE),
+    ("glass", GLASS),
+    ("majan", MAJAN),
+    ("bald", BALD),
+    ("fold", FOLD),
 )
 
 _cached_profile: SkinProfile | None = None

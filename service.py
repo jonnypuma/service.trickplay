@@ -913,12 +913,22 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             return
         self.preview_visible = visible
         sync_display_settings()
-        from preview_overlay import should_use_builtin_overlay
+        from preview_overlay import (
+            can_fallback_to_skin_snippet,
+            should_use_builtin_overlay,
+        )
 
         if should_use_builtin_overlay():
-            # Keep skin snippet hidden so built-in overlay never double-renders.
-            sync_trickplay_property(PROP_PREVIEW_VISIBLE, "false")
-            self.preview.set_overlay_visible(visible)
+            if visible:
+                shown = self.preview.set_overlay_visible(True)
+                if shown or not can_fallback_to_skin_snippet():
+                    # Keep skin snippet hidden so built-in overlay never double-renders.
+                    sync_trickplay_property(PROP_PREVIEW_VISIBLE, "false")
+                else:
+                    sync_trickplay_property(PROP_PREVIEW_VISIBLE, "true")
+            else:
+                self.preview.set_overlay_visible(False)
+                sync_trickplay_property(PROP_PREVIEW_VISIBLE, "false")
         else:
             self.preview.set_overlay_visible(False)
             sync_trickplay_property(PROP_PREVIEW_VISIBLE, "true" if visible else "false")
@@ -1197,6 +1207,7 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
         if self.was_seeking:
             self.was_seeking = False
             if self._preview_should_show(False):
+                self.preview.refresh_placement_if_needed()
                 self._set_preview_visible(True)
             else:
                 self._clear_preview_session()
@@ -1210,7 +1221,9 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             ):
                 if self.update_preview(play_seconds, seeking=False):
                     self._set_preview_visible(True)
+                self.preview.refresh_placement_if_needed()
             else:
+                self.preview.refresh_placement_if_needed()
                 self._maybe_idle_prefetch(
                     self.last_preview_second
                     if self.last_preview_second >= 0

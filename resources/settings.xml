@@ -119,6 +119,7 @@
                             <option label="32017">estuary_modv2</option>
                             <option label="32018">arctic_fuse_3</option>
                             <option label="32202">arctic_fuse_2</option>
+                            <option label="32282">aeon_fuse</option>
                             <option label="32141">aeon_nox_silvo</option>
                             <option label="32142">arctic_zephyr</option>
                             <option label="32143">arctic_horizon</option>
@@ -128,6 +129,16 @@
                             <option label="32208">arctic_zephyr_rounded</option>
                             <option label="32205">bello</option>
                             <option label="32207">bingie</option>
+                            <option label="32283">estuary</option>
+                            <option label="32284">bald</option>
+                            <option label="32285">daylight</option>
+                            <option label="32286">duotone</option>
+                            <option label="32287">fold</option>
+                            <option label="32288">glass</option>
+                            <option label="32289">groove</option>
+                            <option label="32290">majan</option>
+                            <option label="32291">passepartout</option>
+                            <option label="32292">sixdegrees</option>
                         </options>
                     </constraints>
                     <control type="list" format="string">

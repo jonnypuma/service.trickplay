@@ -129,8 +129,8 @@ def preview_placement(
     if layout is None:
         layout = preview_layout_mode()
 
-    bar = SeekBarLayout(*profile.seekbar)
-    wide = profile.seekbar_wide or profile.seekbar
+    bar = SeekBarLayout(*profile.active_seekbar())
+    wide = profile.seekbar_wide or profile.active_seekbar()
     bar_wide = SeekBarLayout(*wide)
     total_h = preview_h + label_h + PREVIEW_GAP
     top = max(8, bar.top - total_h - PREVIEW_GAP)
