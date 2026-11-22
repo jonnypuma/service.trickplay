@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 
+## [9.5.3] - 2026-11-22
+
+### Fixed
+
+- **Smooth long-jump updates in Auto display mode** — `Preview display mode → Auto`
+  now uses the installed `DialogSeekBar.xml` skin snippet whenever present so
+  thumbnails update live during long jumps on PC and CoreELEC (avoiding Kodi's
+  `VideoFullScreen` seek-buffer stall), while still falling back to the
+  zero-skin-edit `VideoFullScreen` overlay when no snippet is installed.
+
 ## [9.5.2] - 2026-11-22
 
 ### Fixed

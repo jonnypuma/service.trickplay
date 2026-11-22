@@ -8,13 +8,13 @@ Kodi background service that can generate/show **Jellyfin trickplay** or custom 
 
 ## Display mode & skin coordinates
 
-By default (**Preview display mode → Auto (built-in overlay, skin fallback)**), the addon renders scrubbing thumbnails directly onto Kodi's `VideoFullScreen` window using non-focusable Python controls — **no skin XML edits are required** (and if the built-in overlay cannot attach, it automatically falls back to an installed skin snippet).
+By default (**Preview display mode → Auto**), the addon uses the installed `DialogSeekBar.xml` skin snippet when present (for smooth live updates during long jumps) and automatically falls back to rendering non-focusable Python controls onto Kodi's `VideoFullScreen` window when no snippet is installed — so **no skin XML edits are required** out of the box, though installing the skin snippet is recommended for smooth long-jump scrubbing.
 
 Even with the built-in overlay, the addon **still relies on skin-specific seek bar coordinates** from **`skin_profiles.py`** so the thumbnail tracks accurately above your skin's seek bar (including Small OSD vs Big OSD layouts where applicable). Unknown skins fall back to Estuary Mod v2 geometry and can be aligned with **Skin calibration** or **Preview adjustment** offsets in settings.
 
-### Optional skin snippet integration (fallback / native skin animations)
+### Skin snippet integration (recommended for long jumps / native skin animations)
 
-If you prefer skin-rendered animations or set **Preview display mode** to **Skin snippet only**, you can optionally merge a trickplay preview snippet into your skin’s own **`DialogSeekBar.xml`** (or `VideoFullScreen.xml` for Bello).
+For smooth live thumbnail updates during long jumps (or skin-rendered animations / **Skin snippet only** mode), merge the trickplay preview snippet into your skin’s **`DialogSeekBar.xml`** (or `VideoFullScreen.xml` for Bello) via **Tools & Skin → Install / update skin snippet**.
 
 The reference snippets in this addon are:
 
@@ -196,7 +196,7 @@ and reports malformed names, unsupported grids, and invalid intervals separately
 ## Requirements
 
 - Local or NFS media files with Jellyfin trickplay sidecars (`Save trickplay with media` enabled in Jellyfin), **or** use the built-in generator (see below)
-- **Skin profile coordinates** in `skin_profiles.py` (or **Skin calibration** / **Preview adjustment** offsets for unlisted skins) — no skin XML edit is required with the default built-in overlay; **skin snippet edits** to `DialogSeekBar.xml` (or `VideoFullScreen.xml` for Bello) are optional for fallback or **Skin snippet only** mode
+- **Skin profile coordinates** in `skin_profiles.py` (or **Skin calibration** / **Preview adjustment** offsets for unlisted skins) — the built-in `VideoFullScreen` overlay works with zero skin XML edits, while installing the **skin snippet** into `DialogSeekBar.xml` (or `VideoFullScreen.xml` for Bello) is recommended for smooth live updates during long jumps
 - **Pillow** — used for cropping preview cells and sidecar dimension probing. Kodi/CoreELEC installations commonly already provide Pillow, so no download is normally required; **Install preview tools** offers a bundled copy only when the runtime cannot import it.
 - **ffmpeg** and **ffprobe** — required only for trickplay **generation** (and HDR tone mapping); auto-installed via **Install preview tools** when the generator or HDR tone mapping is enabled, batch **Run**, or manual install under `/storage/.kodi/system/ffmpeg/` (CoreELEC) / `addon_data/.../system/ffmpeg/` (Windows)
 
@@ -208,7 +208,7 @@ and reports malformed names, unsupported grids, and invalid intervals separately
 - **Interval selection** — when several sidecar folders share the same tile width (e.g. `320 - 10x10 - 5000` and `320 - 10x10 - 10000`), **Preferred interval** uses the thumbnail interval setting; **Shortest interval** picks the finest-grained previews available
 - **Seek poll interval (ms)** — refresh rate while scrubbing (default 100, range 25–250)
 - **Skin profile** — auto-detect active skin, or force a listed profile (Estuary Mod v2, Arctic Fuse 3, Aeon Nox SiLVO, Arctic Zephyr, Arctic Horizon)
-- **Preview display mode** — **Auto (built-in overlay, skin fallback)** (default: renders via non-focusable `VideoFullScreen` controls with zero skin edits, falling back to an installed skin snippet if needed), **Built-in overlay (no skin edit)**, or **Skin snippet only**
+- **Preview display mode** — **Auto** (default: uses the installed skin snippet for smooth live updates during long jumps, or falls back to the zero-skin-edit `VideoFullScreen` overlay when no snippet is installed), **Built-in overlay (no skin edit)**, or **Skin snippet only**
 - **Prefer .bif files when available** — read `.bif` thumbnail archives directly when present alongside media (zero sprite decoding / lower RAM on CoreELEC), falling back to `.trickplay` folders. Use **Tools & Skin → Convert .trickplay to .bif** to convert existing `.trickplay` sidecars while keeping the `.trickplay` folders intact for Jellyfin.
 - **Enable debug logging** — logs seek targets, preview slots, visibility toggles, and active skin profile
 
