@@ -608,7 +608,7 @@ class ThumbPrefetch:
     def _enqueue_tile_decode(
         self, tile_path: str, *, high_priority: bool = False
     ) -> None:
-        if not tile_path:
+        if not tile_path or tile_path.lower().endswith(".bif"):
             return
         if self._tile_decode_is_done(tile_path):
             return
@@ -825,7 +825,12 @@ class ThumbPrefetch:
     ) -> None:
         """Keep ±playback_warm_indices crops warm around the playhead during playback."""
         settings = settings or read_prefetch_settings()
-        if not settings.enabled or not settings.during_playback or not resolution.is_usable:
+        if (
+            not settings.enabled
+            or not settings.during_playback
+            or not resolution.is_usable
+            or getattr(resolution, "bif_path", "")
+        ):
             return
         lookup = lookup_thumbnail(resolution, play_seconds, interval_ms)
         if lookup is None:
@@ -930,7 +935,12 @@ class ThumbPrefetch:
     ) -> None:
         """Warm cache around the current playhead when trickplay loads."""
         settings = settings or read_prefetch_settings()
-        if not settings.enabled or not settings.on_start or not resolution.is_usable:
+        if (
+            not settings.enabled
+            or not settings.on_start
+            or not resolution.is_usable
+            or getattr(resolution, "bif_path", "")
+        ):
             return
 
         self._last_playback_follow_index = center.thumb_index
@@ -967,7 +977,7 @@ class ThumbPrefetch:
 
     def schedule_tile_warm(self, tile_path: str, debug: bool = False) -> str | None:
         """Copy a sprite locally and decode it into RAM once per playback."""
-        if not tile_path:
+        if not tile_path or tile_path.lower().endswith(".bif"):
             return None
         with self._lock:
             if tile_path in self._warmed_tiles:

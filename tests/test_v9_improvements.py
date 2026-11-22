@@ -229,7 +229,7 @@ class BuiltInOverlayTests(unittest.TestCase):
             patch.object(preview_overlay, "preview_display_mode", return_value="auto"),
             patch.object(preview_overlay, "_active_skin_has_snippet", return_value=True),
         ):
-            self.assertTrue(preview_overlay.should_use_builtin_overlay())
+            self.assertFalse(preview_overlay.should_use_builtin_overlay())
             self.assertTrue(preview_overlay.can_fallback_to_skin_snippet())
 
         with (
@@ -312,7 +312,7 @@ class BuiltInOverlayTests(unittest.TestCase):
                 color_diffuse="FFFFFFFF",
             )
             self.assertTrue(overlay.show_or_update(state2))
-            fake_image.setImage.assert_called_once_with("/tmp/thumb2.jpg", False)
+            fake_image.setImage.assert_called_once_with("/tmp/thumb2.jpg")
             fake_label.setLabel.assert_called_once_with("13:00 (+1:30)")
 
         with patch.object(preview_overlay, "blocking_dialog_visible", return_value=True):

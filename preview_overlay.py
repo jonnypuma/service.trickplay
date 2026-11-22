@@ -100,7 +100,11 @@ def should_use_builtin_overlay() -> bool:
     mode = preview_display_mode()
     if mode == DISPLAY_MODE_SKIN:
         return False
-    return True
+    if mode == DISPLAY_MODE_OVERLAY:
+        return True
+    # Auto: prefer the installed skin snippet (renders inside DialogSeekBar
+    # smoothly during long jumps); fall back to zero-skin-edit VideoFullScreen.
+    return not _active_skin_has_snippet()
 
 
 def can_fallback_to_skin_snippet() -> bool:
@@ -284,7 +288,9 @@ class BuiltInPreviewOverlay:
                     self._last_rect = rect
 
                 if state.image_path != self._last_image:
-                    self._image.setImage(state.image_path, False)
+                    # Live paths are monotonic & unique, so default texture loading
+                    # won't collide with earlier frames and avoids synchronous stalls.
+                    self._image.setImage(state.image_path)
                     self._last_image = state.image_path
 
                 if state.color_diffuse != self._last_diffuse:

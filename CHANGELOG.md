@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 
+## [9.5.2] - 2026-11-22
+
+### Fixed
+
+- **`.bif` prefetch no longer triggers sprite decode errors** — skips `.bif`
+  paths in `schedule_playhead_warm()`, `schedule_tile_warm()`, and
+  `_enqueue_tile_decode()` so `.bif` archives are never sent to the JPEG sprite
+  decoder.
+- **Continuous preview updates during long 5+ min scrubs** — throttles in-flight
+  crop cancellation so at least one fresh frame publishes every 250 ms during
+  continuous rapid scrubbing, and preloads `.bif` files into RAM for
+  synchronous `< 1 ms` live preview writes without SD/eMMC flash thrashing.
+- **Aeon Fuse Small OSD clearance** — raised the Small OSD anchor (`bar.top = 816`)
+  to clear the `AGOSD_Bubble` time pill and OSD panel when displaying the
+  timestamp below the thumbnail.
+
 ## [9.5.1] - 2026-11-22
 
 ### Added
@@ -44,13 +60,6 @@ From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 - **Preview repositions when switching between Small OSD and Big OSD** —
   refresh placement and built-in overlay coordinates when opening or closing the
   full OSD while a preview is already visible (even when scrubbing has stopped).
-- **Continuous preview updates during long 5+ min scrubs** — throttles in-flight
-  crop cancellation so at least one fresh frame publishes every 250 ms during
-  continuous rapid scrubbing, and preloads `.bif` files into RAM for
-  synchronous `< 1 ms` live preview writes without SD/eMMC flash thrashing.
-- **Aeon Fuse Small OSD clearance** — raised the Small OSD anchor to clear the
-  `AGOSD_Bubble` time pill and OSD panel when displaying the timestamp below the
-  thumbnail.
 
 ## [9.5.0] - 2026-11-21
 
