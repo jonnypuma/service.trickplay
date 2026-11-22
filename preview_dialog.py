@@ -91,6 +91,7 @@ _last_resync_snapshot: tuple[tuple[str, str], ...] | None = None
 SCRUB_COALESCE_SEC = 0.12
 SCRUB_GAP_SEC = 0.25
 SCRUB_JUMP_THUMBS = 3
+SCRUB_PROGRESS_INTERVAL_SEC = 0.25
 
 DEFAULT_ASPECT_RATIO = 16 / 9
 
@@ -163,12 +164,16 @@ def format_seek_delta(target_seconds: int, play_seconds: int | None) -> str:
     return f"{sign}{format_preview_time(abs(delta))}"
 
 
-def current_chapter_name() -> str:
+def current_chapter_name(target_second: int = 0, playing_file: str = "") -> str:
     try:
-        name = (xbmc.getInfoLabel("Player.ChapterName") or "").strip()
-    except (AttributeError, RuntimeError, TypeError):
-        return ""
-    return name
+        from skippy_chapters import resolve_chapter_or_skippy_label
+
+        return resolve_chapter_or_skippy_label(target_second, playing_file)
+    except Exception:
+        try:
+            return (xbmc.getInfoLabel("Player.ChapterName") or "").strip()
+        except (AttributeError, RuntimeError, TypeError):
+            return ""
 
 
 def _truncate_chapter_label(name: str, max_chars: int = _CHAPTER_LABEL_MAX_CHARS) -> str:
@@ -424,6 +429,7 @@ class PreviewDialogController:
         self._pending_duration = 0
         self._pending_player: xbmc.Player | None = None
         self._pending_play_seconds: int | None = None
+        self._pending_playing_file = ""
         self._pending_requested_at = 0.0
         self._crop_failed = False
         self._crop_ready: (
@@ -436,10 +442,12 @@ class PreviewDialogController:
         self._last_duration = 0
         self._last_player: xbmc.Player | None = None
         self._last_play_seconds: int | None = None
+        self._last_playing_file = ""
         self._last_placement_key: tuple[int, int, float, bool, str, tuple[int, int, int]] | None = None
         self._last_placement = None
         self._last_scrub_at = 0.0
         self._last_scrub_thumb_index = -1
+        self._last_image_publish_at = 0.0
         self._scrub_burst_until = 0.0
         self._fast_scrub_active = False
         self._overlay = BuiltInPreviewOverlay(addon_path)
@@ -510,6 +518,7 @@ class PreviewDialogController:
         self._last_placement = None
         self._last_scrub_at = 0.0
         self._last_scrub_thumb_index = -1
+        self._last_image_publish_at = 0.0
         self._scrub_burst_until = 0.0
         self._fast_scrub_active = False
         set_foreground_crop_pending(False)
@@ -637,7 +646,11 @@ class PreviewDialogController:
             if display.show_seek_delta
             else ""
         )
-        chapter_text = current_chapter_name() if display.show_chapter_name else ""
+        chapter_text = (
+            current_chapter_name(lookup.target_second, self._last_playing_file)
+            if display.show_chapter_name
+            else ""
+        )
         updates[PROP_PREVIEW_DELTA] = delta_text or None
         updates[PROP_PREVIEW_CHAPTER] = chapter_text or None
         if display.show_timestamp:
@@ -667,6 +680,7 @@ class PreviewDialogController:
         if image_path:
             texture = _thumb_texture_path(image_path)
             updates[PROP_PREVIEW_IMAGE] = texture
+            self._last_image_publish_at = time.monotonic()
             if _debug_logging():
                 xbmc.log(
                     f"[service.trickplay] Preview texture: {texture}",
@@ -738,7 +752,10 @@ class PreviewDialogController:
         resolution: TrickplayResolution | None = None,
         interval_ms: int = 10000,
         play_seconds: int | None = None,
+        playing_file: str = "",
     ) -> None:
+        if playing_file:
+            self._last_playing_file = playing_file
         fast_scrub = self._scrub_churn_active(lookup, seeking=eager)
         self._fast_scrub_active = fast_scrub
         self._last_scrub_at = time.monotonic()
@@ -859,45 +876,58 @@ class PreviewDialogController:
                 lookup.thumb_width,
                 lookup.thumb_height,
                 debug=debug,
-                should_abort=lambda: self._crop_target_id != target_id,
+                should_abort=lambda: (
+                    self._crop_target_id != target_id
+                    and (time.monotonic() - self._last_image_publish_at)
+                    < SCRUB_PROGRESS_INTERVAL_SEC
+                ),
             )
 
+            stale_target = False
             with self._crop_lock:
                 if self._crop_target_id != target_id:
-                    continue
+                    stale_target = True
                 pending = self._pending_lookup
                 if pending is None:
                     return
-                if lookup_cache_key(pending) != lookup_cache_key(lookup):
-                    continue
                 if not thumb_path:
+                    if stale_target:
+                        continue
                     self._crop_failed = True
                     self._pending_lookup = None
                     set_foreground_crop_pending(False)
-                    publish = None
                     return
+                if stale_target or lookup_cache_key(pending) != lookup_cache_key(lookup):
+                    # Publish intermediate progress during long continuous scrubs so
+                    # the preview never freezes until scrubbing stops.
+                    if (
+                        time.monotonic() - self._last_image_publish_at
+                        >= SCRUB_PROGRESS_INTERVAL_SEC
+                    ):
+                        self._last_thumb_path = thumb_path
+                        self._shown_thumb_index = lookup.thumb_index
+                        self._publish_preview_state(
+                            lookup,
+                            duration,
+                            thumb_path,
+                            player,
+                            keep_existing_image=True,
+                            play_seconds=play_seconds,
+                        )
+                    continue
                 self._last_thumb_path = thumb_path
                 self._shown_thumb_index = lookup.thumb_index
-                publish = (lookup, duration, thumb_path, player, requested_at)
-                pending = self._pending_lookup
-                if (
-                    pending is not None
-                    and lookup_cache_key(pending) != lookup_cache_key(lookup)
-                ):
-                    publish = None
-                    continue
                 self._pending_lookup = None
                 set_foreground_crop_pending(False)
-            if publish is not None:
-                record_preview_latency(requested_at)
-                self._publish_preview_state(
-                    lookup,
-                    duration,
-                    thumb_path,
-                    player,
-                    keep_existing_image=True,
-                    play_seconds=play_seconds,
-                )
+            record_preview_latency(requested_at)
+            self._publish_preview_state(
+                lookup,
+                duration,
+                thumb_path,
+                player,
+                keep_existing_image=True,
+                play_seconds=play_seconds,
+            )
             return
 
     def poll(self) -> None:

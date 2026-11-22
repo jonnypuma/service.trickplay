@@ -159,6 +159,11 @@
                         <heading>32277</heading>
                     </control>
                 </setting>
+                <setting id="prefer_bif" type="boolean" label="32293" help="32294">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
             </group>
             <group id="g2" label="32037">
                 <setting id="prefetch_enabled" type="boolean" label="32023" help="32024">
@@ -603,6 +608,25 @@
                         </dependency>
                     </dependencies>
                 </setting>
+                <setting id="generator_output_format" type="string" label="32297" help="32298">
+                    <level>0</level>
+                    <default>trickplay</default>
+                    <constraints>
+                        <options>
+                            <option label="32299">trickplay</option>
+                            <option label="32300">bif</option>
+                            <option label="32301">both</option>
+                        </options>
+                    </constraints>
+                    <control type="list" format="string">
+                        <heading>32297</heading>
+                    </control>
+                    <dependencies>
+                        <dependency type="visible">
+                            <condition setting="generator_enabled">true</condition>
+                        </dependency>
+                    </dependencies>
+                </setting>
             </group>
         </category>
         <category id="validation_repair" label="32233">
@@ -757,6 +781,12 @@
                     <level>1</level>
                     <control type="button" format="action">
                         <data>RunScript(service.trickplay,diagnostic_report)</data>
+                    </control>
+                </setting>
+                <setting id="convert_to_bif" type="action" label="32295" help="32296">
+                    <level>0</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,convert_bif)</data>
                     </control>
                 </setting>
                 <setting id="auto_reapply_skin_snippet" type="boolean" label="32274" help="32276">

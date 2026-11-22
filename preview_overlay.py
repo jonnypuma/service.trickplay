@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 
 import xbmc
@@ -35,8 +36,10 @@ _BLOCKING_DIALOGS_COND = (
 
 # Kodi ControlLabel alignment flags: center-x (2) | center-y (4).
 _ALIGN_CENTER = 0x00000002 | 0x00000004
-# Kodi ControlImage aspectRatio: 2 = keep.
+# Kodi ControlImage aspectRatio: 2 = keep, 0 = stretch (for 1x1 border).
+_ASPECT_STRETCH = 0
 _ASPECT_KEEP = 2
+_BORDER_PX_1080P = 2
 
 _snippet_installed_cache: tuple[str, bool] | None = None
 
@@ -143,6 +146,16 @@ def _scale_rect(
     return left, top, width, height, label_h
 
 
+def _border_color_diffuse(color_diffuse: str) -> str:
+    """Scale ~80% white border opacity by the user's preview opacity."""
+    try:
+        alpha = int(color_diffuse[:2], 16)
+    except (ValueError, TypeError, IndexError):
+        alpha = 255
+    scaled = int(round(alpha * 0.8))
+    return f"0x{scaled:02X}FFFFFF"
+
+
 class BuiltInPreviewOverlay:
     """Attach non-focusable ControlImage + ControlLabel to VideoFullScreen.
 
@@ -153,7 +166,11 @@ class BuiltInPreviewOverlay:
 
     def __init__(self, addon_path: str) -> None:
         self.addon_path = addon_path
+        self._border_texture = os.path.join(
+            addon_path, "resources", "media", "white.png"
+        )
         self._window: xbmcgui.Window | None = None
+        self._border: xbmcgui.ControlImage | None = None
         self._image: xbmcgui.ControlImage | None = None
         self._label: xbmcgui.ControlLabel | None = None
         self._visible = False
@@ -171,12 +188,26 @@ class BuiltInPreviewOverlay:
         self,
         window: xbmcgui.Window,
         rect: tuple[int, int, int, int, int],
+        border_px: int,
         state: OverlayRenderState,
     ) -> bool:
-        if self._image is not None and self._label is not None and self._window is not None:
+        if (
+            self._image is not None
+            and self._label is not None
+            and self._window is not None
+        ):
             return True
         left, top, width, height, label_h = rect
         try:
+            border = xbmcgui.ControlImage(
+                left - border_px,
+                top - border_px,
+                width + border_px * 2,
+                height + border_px * 2,
+                self._border_texture,
+                aspectRatio=_ASPECT_STRETCH,
+                colorDiffuse=_border_color_diffuse(state.color_diffuse),
+            )
             image = xbmcgui.ControlImage(
                 left,
                 top,
@@ -188,7 +219,7 @@ class BuiltInPreviewOverlay:
             )
             label = xbmcgui.ControlLabel(
                 left,
-                top + height + 2,
+                top + height + border_px + 2,
                 width,
                 label_h,
                 state.time_label if state.show_timestamp else "",
@@ -196,14 +227,16 @@ class BuiltInPreviewOverlay:
                 textColor="0xFFFFFFFF",
                 alignment=_ALIGN_CENTER,
             )
-            window.addControls([image, label])
+            window.addControls([border, image, label])
         except (RuntimeError, TypeError, AttributeError) as exc:
             _log(f"Could not attach built-in overlay controls: {exc}", xbmc.LOGWARNING)
             self._window = None
+            self._border = None
             self._image = None
             self._label = None
             return False
         self._window = window
+        self._border = border
         self._image = image
         self._label = label
         self._last_rect = rect
@@ -228,8 +261,9 @@ class BuiltInPreviewOverlay:
 
         scale_x, scale_y = _window_coord_scale(window)
         rect = _scale_rect(state, scale_x, scale_y)
+        border_px = max(1, int(round(_BORDER_PX_1080P * min(scale_x, scale_y))))
         created_now = self._image is None or self._label is None
-        if not self._ensure_controls(window, rect, state):
+        if not self._ensure_controls(window, rect, border_px, state):
             return False
 
         assert self._image is not None and self._label is not None
@@ -237,10 +271,14 @@ class BuiltInPreviewOverlay:
             left, top, width, height, label_h = rect
             try:
                 if rect != self._last_rect:
+                    if self._border is not None:
+                        self._border.setPosition(left - border_px, top - border_px)
+                        self._border.setWidth(width + border_px * 2)
+                        self._border.setHeight(height + border_px * 2)
                     self._image.setPosition(left, top)
                     self._image.setWidth(width)
                     self._image.setHeight(height)
-                    self._label.setPosition(left, top + height + 2)
+                    self._label.setPosition(left, top + height + border_px + 2)
                     self._label.setWidth(width)
                     self._label.setHeight(label_h)
                     self._last_rect = rect
@@ -250,6 +288,10 @@ class BuiltInPreviewOverlay:
                     self._last_image = state.image_path
 
                 if state.color_diffuse != self._last_diffuse:
+                    if self._border is not None:
+                        self._border.setColorDiffuse(
+                            _border_color_diffuse(state.color_diffuse)
+                        )
                     self._image.setColorDiffuse(f"0x{state.color_diffuse}")
                     self._last_diffuse = state.color_diffuse
 
@@ -267,6 +309,8 @@ class BuiltInPreviewOverlay:
                 return False
 
         try:
+            if self._border is not None:
+                self._border.setVisible(True)
             self._image.setVisible(True)
             self._label.setVisible(state.show_timestamp)
         except (RuntimeError, TypeError, AttributeError):
@@ -278,8 +322,9 @@ class BuiltInPreviewOverlay:
 
     def hide(self) -> None:
         window = self._window
-        controls = [c for c in (self._image, self._label) if c is not None]
+        controls = [c for c in (self._border, self._image, self._label) if c is not None]
         self._window = None
+        self._border = None
         self._image = None
         self._label = None
         self._visible = False

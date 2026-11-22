@@ -1158,3 +1158,39 @@ msgctxt "#32292"
 msgid "Six Degrees"
 msgstr "Six Degrees"
 
+msgctxt "#32293"
+msgid "Prefer .bif files when available"
+msgstr "Prefer .bif files when available"
+
+msgctxt "#32294"
+msgid "Read .bif thumbnail archives directly when present alongside media (faster on CoreELEC/ARM with no sprite decoding), falling back to .trickplay folders."
+msgstr "Read .bif thumbnail archives directly when present alongside media (faster on CoreELEC/ARM with no sprite decoding), falling back to .trickplay folders."
+
+msgctxt "#32295"
+msgid "Convert .trickplay to .bif"
+msgstr "Convert .trickplay to .bif"
+
+msgctxt "#32296"
+msgid "Scan the configured library folder and convert existing .trickplay sprite folders into .bif files for faster playback. Original .trickplay folders are kept intact."
+msgstr "Scan the configured library folder and convert existing .trickplay sprite folders into .bif files for faster playback. Original .trickplay folders are kept intact."
+
+msgctxt "#32297"
+msgid "Generator output format"
+msgstr "Generator output format"
+
+msgctxt "#32298"
+msgid "Choose whether the generator writes Jellyfin .trickplay sprite folders, single-file .bif archives (faster on CoreELEC/ARM), or both."
+msgstr "Choose whether the generator writes Jellyfin .trickplay sprite folders, single-file .bif archives (faster on CoreELEC/ARM), or both."
+
+msgctxt "#32299"
+msgid "Trickplay sprites (.trickplay)"
+msgstr "Trickplay sprites (.trickplay)"
+
+msgctxt "#32300"
+msgid "BIF archive (.bif)"
+msgstr "BIF archive (.bif)"
+
+msgctxt "#32301"
+msgid "Both (.trickplay + .bif)"
+msgstr "Both (.trickplay + .bif)"
+

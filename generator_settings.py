@@ -14,6 +14,13 @@ from grid_settings import GRID_PRESET_AUTO, display_grid_uses_folder, resolve_gr
 from settings_cache import get_cached
 from trickplay_resolver import normalize_interval_preference, parse_manual_tile_grid
 
+OUTPUT_FORMAT_TRICKPLAY = "trickplay"
+OUTPUT_FORMAT_BIF = "bif"
+OUTPUT_FORMAT_BOTH = "both"
+_VALID_OUTPUT_FORMATS = frozenset(
+    {OUTPUT_FORMAT_TRICKPLAY, OUTPUT_FORMAT_BIF, OUTPUT_FORMAT_BOTH}
+)
+
 
 @dataclass(frozen=True)
 class RuntimeSettings:
@@ -49,6 +56,7 @@ class GeneratorSettings:
     tile_width: int = 320
     interval_ms: int = 10000
     grid: str = "10x10"
+    output_format: str = OUTPUT_FORMAT_TRICKPLAY
     debug: bool = False
 
 
@@ -186,6 +194,14 @@ def _read_extract_mode() -> str:
     return normalize_extract_mode("", legacy_fast=legacy_fast)
 
 
+def _read_output_format() -> str:
+    raw = _setting_string("generator_output_format", OUTPUT_FORMAT_TRICKPLAY)
+    normalized = raw.strip().lower()
+    if normalized in _VALID_OUTPUT_FORMATS:
+        return normalized
+    return OUTPUT_FORMAT_TRICKPLAY
+
+
 def _load_generator_settings() -> GeneratorSettings:
     preset = _setting_string("generator_tile_grid_preset", "10x10")
     custom = _setting_string("generator_tile_grid_custom", "10x10")
@@ -220,6 +236,7 @@ def _load_generator_settings() -> GeneratorSettings:
         tile_width=runtime.preferred_width,
         interval_ms=max(_setting_int("generator_interval_ms", 10000), 1000),
         grid=resolve_grid_preset(preset, custom, "10x10"),
+        output_format=_read_output_format(),
         debug=runtime.debug_logging,
     )
 

@@ -246,11 +246,11 @@ BINGIE = SkinProfile(
     osd_button_group_id=200,
 )
 
-# skin.aeon.fuse — small OSD (VGlass compact: 292, 912, 1330) & big OSD (Aeon/VGlass: 560, 740, 1300; Fused Glass: 388, 726, 1404).
+# skin.aeon.fuse — small OSD (VGlass compact: 292, 816, 1330, clears 806 time pill) & big OSD (Aeon/VGlass: 560, 740, 1300; Fused Glass: 388, 726, 1404).
 AEON_FUSE = SkinProfile(
     key="aeon_fuse",
     label="Aeon Fuse",
-    seekbar=(292, 912, 1330),
+    seekbar=(292, 816, 1330),
     seekbar_full_osd=(560, 740, 1300),
     seekbar_focus_id=87,
     osd_button_group_id=200,

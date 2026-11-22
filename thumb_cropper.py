@@ -971,6 +971,20 @@ def get_ready_thumb_path(
     thumb_h: int,
 ) -> str | None:
     """Return a displayable JPEG path from disk, live rotation, or RAM."""
+    if tile_path and tile_path.lower().endswith(".bif"):
+        key = thumb_cache_key(tile_path, col, row, thumb_w, thumb_h)
+        live = _live_preview_for_key(key)
+        if live:
+            return live
+        from bif_format import bif_is_warm, read_bif_frame_bytes
+
+        if bif_is_warm(tile_path):
+            data = read_bif_frame_bytes(tile_path, col)
+            if data:
+                live_path = _next_live_preview_path()
+                if _write_jpeg_bytes(live_path, data):
+                    _remember_live_preview(key, live_path)
+                    return live_path
     cached = get_cached_thumb_path(tile_path, col, row, thumb_w, thumb_h)
     if cached:
         return cached
@@ -1465,6 +1479,19 @@ def get_cropped_thumb_path(
     try:
         if _aborted():
             return None
+        if tile_path.lower().endswith(".bif"):
+            from bif_format import read_bif_frame_bytes
+
+            data = read_bif_frame_bytes(tile_path, col)
+            if _aborted():
+                return None
+            if data:
+                remember_crop_jpeg(key, data)
+                live_path = _next_live_preview_path()
+                if _write_jpeg_bytes(live_path, data):
+                    _remember_live_preview(key, live_path)
+                    result = live_path
+            return result
         cropped = _crop_cell_from_decoded_tile(
             tile_path, col, row, thumb_w, thumb_h, debug=debug
         )

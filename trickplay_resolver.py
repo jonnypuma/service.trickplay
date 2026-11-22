@@ -50,6 +50,7 @@ class TrickplayResolution:
     tile_image_width: int = 0
     tile_image_height: int = 0
     thumbnail_count: int = 0
+    bif_path: str = ""
 
     @property
     def thumbs_per_tile(self) -> int:
@@ -57,7 +58,11 @@ class TrickplayResolution:
 
     @property
     def is_usable(self) -> bool:
-        return bool(self.tile_paths and self.thumb_width > 0 and self.thumb_height > 0)
+        return bool(
+            (self.tile_paths or self.bif_path)
+            and self.thumb_width > 0
+            and self.thumb_height > 0
+        )
 
 
 @dataclass(frozen=True)
@@ -617,6 +622,17 @@ def lookup_thumbnail(
     if resolution.thumbnail_count > 0:
         thumb_index = min(thumb_index, resolution.thumbnail_count - 1)
 
+    if resolution.bif_path:
+        return TrickplayLookup(
+            tile_path=resolution.bif_path,
+            col=thumb_index,
+            row=0,
+            thumb_width=resolution.thumb_width,
+            thumb_height=resolution.thumb_height,
+            thumb_index=thumb_index,
+            target_second=target_second,
+        )
+
     thumbs_per_tile = resolution.thumbs_per_tile
     tile_index = thumb_index // thumbs_per_tile
     position_in_tile = thumb_index % thumbs_per_tile
@@ -653,6 +669,58 @@ def lookup_by_index(
     return lookup_thumbnail(resolution, target_second, interval_ms)
 
 
+def _prefer_bif_enabled() -> bool:
+    try:
+        import xbmcaddon
+
+        addon = xbmcaddon.Addon("service.trickplay")
+        try:
+            return bool(addon.getSettingBool("prefer_bif"))
+        except (RuntimeError, TypeError, ValueError):
+            raw = addon.getSettingString("prefer_bif")
+            if not raw:
+                return True
+            return raw.strip().lower() in ("true", "1", "yes", "on")
+    except Exception:
+        return True
+
+
+def _load_bif_resolution(
+    media_path: str,
+    preferred_width: int,
+    debug: bool = False,
+) -> TrickplayResolution | None:
+    try:
+        from bif_format import find_bif_for_media, parse_bif_index
+    except ImportError:
+        return None
+    bif_path = find_bif_for_media(media_path, preferred_width)
+    if not bif_path:
+        return None
+    index = parse_bif_index(bif_path)
+    if index is None or index.frame_count <= 0:
+        return None
+    thumb_w = index.thumb_width or int(preferred_width)
+    thumb_h = index.thumb_height or max(int(round(thumb_w * 9 / 16)), 1)
+    if debug:
+        _log(
+            f"Loaded .bif sidecar {bif_path} "
+            f"({index.frame_count} frames @ {index.interval_ms}ms, {thumb_w}x{thumb_h})"
+        )
+    return TrickplayResolution(
+        width=thumb_w,
+        tile_width=1,
+        tile_height=1,
+        tiles_dir=os.path.dirname(bif_path),
+        tile_paths=(),
+        interval_ms=index.interval_ms,
+        thumb_width=thumb_w,
+        thumb_height=thumb_h,
+        thumbnail_count=index.frame_count,
+        bif_path=bif_path,
+    )
+
+
 def load_trickplay_for_file(
     playing_file: str,
     preferred_width: int,
@@ -667,6 +735,12 @@ def load_trickplay_for_file(
     if not candidates:
         _log_debug(debug, f"Could not resolve media path from {playing_file!r}")
         return None
+
+    if _prefer_bif_enabled():
+        for media_path in candidates:
+            bif_res = _load_bif_resolution(media_path, preferred_width, debug=debug)
+            if bif_res is not None:
+                return bif_res
 
     for media_path in candidates:
         trickplay_root = trickplay_root_for_media(media_path)

@@ -199,6 +199,12 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
         self._active_skin_id = ""
         self._active_skin_override = ""
         self.seek_hold_until = 0.0
+        try:
+            from skippy_chapters import invalidate_skippy_chapter_cache
+
+            invalidate_skippy_chapter_cache()
+        except ImportError:
+            pass
         self._had_compact_seekbar = False
         self._had_dialog_seekbar = False
         self._had_seek_ui = False
@@ -280,6 +286,12 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
         self.was_seeking = False
         self.preview_active = False
         self.seek_hold_until = 0.0
+        try:
+            from skippy_chapters import invalidate_skippy_chapter_cache
+
+            invalidate_skippy_chapter_cache()
+        except ImportError:
+            pass
         self.clear_preview_properties()
 
     def clear_preview_properties(self) -> None:
@@ -313,6 +325,12 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
         self.playback_started_at = 0.0
         self.cached_duration = 0
         self.seek_hold_until = 0.0
+        try:
+            from skippy_chapters import invalidate_skippy_chapter_cache
+
+            invalidate_skippy_chapter_cache()
+        except ImportError:
+            pass
         self._had_compact_seekbar = False
         self._had_dialog_seekbar = False
         self._had_seek_ui = False
@@ -658,6 +676,7 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             resolution=self.resolution,
             interval_ms=interval_ms,
             play_seconds=play_seconds,
+            playing_file=self.playing_file,
         )
         if prefetch_settings.enabled:
             self.prefetch.schedule_neighbors(

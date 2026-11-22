@@ -32,6 +32,7 @@ from script_status import (  # noqa: E402
     run_weak_device_preset_dialog,
 )
 from script_tools import (  # noqa: E402
+    run_convert_bif_dialog,
     run_install_generator_tools_dialog,
     run_install_pillow_dialog,
     run_install_tools_dialog,
@@ -101,6 +102,8 @@ def _resolve_mode(argv: list[str]) -> str:
             return "weak_device_preset"
         if normalized in ("diagnostic_report", "export_diagnostics"):
             return "diagnostic_report"
+        if normalized in ("convert_bif", "convert_to_bif"):
+            return "convert_bif"
         if normalized.endswith(".py"):
             continue
         if normalized:
@@ -154,5 +157,7 @@ if __name__ == "__main__":
         run_weak_device_preset_dialog()
     elif mode == "diagnostic_report":
         run_diagnostic_report_dialog()
+    elif mode == "convert_bif":
+        run_convert_bif_dialog()
     else:
         _log(f"Unsupported mode {mode!r}; no action taken", xbmc.LOGERROR)

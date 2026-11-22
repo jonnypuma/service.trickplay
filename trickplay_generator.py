@@ -311,15 +311,28 @@ def has_generated_sidecar(
     grid: str,
     interval_ms: int,
     debug: bool = False,
+    output_format: str = "trickplay",
 ) -> bool:
     """True when a compatible sidecar exists (including Jellyfin legacy folder names)."""
-    return has_matching_sidecar(
+    fmt = (output_format or "trickplay").strip().lower()
+    if fmt == "bif":
+        from bif_format import find_bif_for_media
+
+        return bool(find_bif_for_media(media_path, tile_width))
+    has_tp = has_matching_sidecar(
         media_path,
         tile_width,
         grid,
         interval_ms,
         debug=debug,
     )
+    if fmt == "both":
+        if not has_tp:
+            return False
+        from bif_format import find_bif_for_media
+
+        return bool(find_bif_for_media(media_path, tile_width))
+    return has_tp
 
 
 @dataclass(frozen=True)
@@ -1323,6 +1336,46 @@ def _fail(metrics: dict[str, object], reason: str) -> bool:
     return False
 
 
+def _write_bif_from_generated_tiles(
+    media_path: str,
+    tile_dir: str,
+    settings: GeneratorSettings,
+    should_cancel: Callable[[], bool] | None = None,
+) -> tuple[bool, int]:
+    """Convert newly generated sprite tiles in ``tile_dir`` into a sibling .bif file."""
+    from bif_format import bif_output_path_for_media, convert_trickplay_to_bif
+    from trickplay_resolver import TrickplayResolution, enrich_resolution
+
+    tile_paths = tuple(_list_jpg_tiles(tile_dir))
+    if not tile_paths:
+        return False, 0
+    cols, rows = grid_tuple(settings.grid)
+    raw_res = TrickplayResolution(
+        width=settings.tile_width,
+        tile_width=cols,
+        tile_height=rows,
+        tiles_dir=tile_dir,
+        tile_paths=tile_paths,
+        interval_ms=settings.interval_ms,
+    )
+    enriched = enrich_resolution(
+        raw_res,
+        0,
+        settings.interval_ms,
+        auto_tile_grid=False,
+        manual_tile_grid=f"{cols}x{rows}",
+        probe_last_tile=False,
+    )
+    if not enriched.is_usable:
+        return False, 0
+    out_bif = bif_output_path_for_media(media_path, settings.tile_width)
+    return convert_trickplay_to_bif(
+        enriched,
+        out_bif,
+        should_cancel=should_cancel,
+    )
+
+
 def _generate_trickplay_for_media(
     media_path: str,
     settings: GeneratorSettings,
@@ -2007,18 +2060,76 @@ def _generate_trickplay_for_media(
                 )
                 _remove_tree(tile_work_dir)
 
+        output_format = getattr(settings, "output_format", "trickplay")
         if success and not cancelled and not _is_cancelled(should_cancel) and atomic_staging:
-            promoted, promote_error = _atomic_promote_sidecar(output_dir, final_output_dir)
-            if promoted:
-                _log(f"Promoted completed sidecar: {final_output_dir}")
+            if output_format == "bif":
+                bif_ok, bif_count = _write_bif_from_generated_tiles(
+                    media_path,
+                    output_dir,
+                    settings,
+                    should_cancel=should_cancel,
+                )
+                _cleanup_cancelled_sidecar(output_dir)
+                if bif_ok:
+                    _log(
+                        f"Generated .bif ({bif_count} frame(s)) for "
+                        f"{os.path.basename(media_path)}"
+                    )
+                else:
+                    success = False
+                    metrics["failure_reason"] = "bif write failed"
+                    _log(
+                        f"Could not write .bif for {os.path.basename(media_path)}",
+                        xbmc.LOGERROR,
+                    )
+            else:
+                promoted, promote_error = _atomic_promote_sidecar(output_dir, final_output_dir)
+                if promoted:
+                    _log(f"Promoted completed sidecar: {final_output_dir}")
+                    if output_format == "both":
+                        bif_ok, bif_count = _write_bif_from_generated_tiles(
+                            media_path,
+                            final_output_dir,
+                            settings,
+                            should_cancel=should_cancel,
+                        )
+                        if bif_ok:
+                            _log(
+                                f"Generated .bif ({bif_count} frame(s)) alongside "
+                                f".trickplay for {os.path.basename(media_path)}"
+                            )
+                        else:
+                            success = False
+                            metrics["failure_reason"] = "bif write failed"
+                            _log(
+                                f"Could not write .bif for {os.path.basename(media_path)}",
+                                xbmc.LOGERROR,
+                            )
+                else:
+                    success = False
+                    detail = f": {promote_error}" if promote_error else ""
+                    metrics["failure_reason"] = f"atomic sidecar promotion failed{detail}"
+                    _log(
+                        f"Could not promote completed sidecar to {final_output_dir}",
+                        xbmc.LOGERROR,
+                    )
+        elif success and not cancelled and not _is_cancelled(should_cancel) and output_format in ("bif", "both"):
+            bif_ok, bif_count = _write_bif_from_generated_tiles(
+                media_path,
+                final_output_dir,
+                settings,
+                should_cancel=should_cancel,
+            )
+            if output_format == "bif":
+                _cleanup_cancelled_sidecar(final_output_dir)
+            if bif_ok:
+                _log(
+                    f"Generated .bif ({bif_count} frame(s)) for "
+                    f"{os.path.basename(media_path)}"
+                )
             else:
                 success = False
-                detail = f": {promote_error}" if promote_error else ""
-                metrics["failure_reason"] = f"atomic sidecar promotion failed{detail}"
-                _log(
-                    f"Could not promote completed sidecar to {final_output_dir}",
-                    xbmc.LOGERROR,
-                )
+                metrics["failure_reason"] = "bif write failed"
 
         was_cancelled = cancelled or _is_cancelled(should_cancel)
         metrics["cancelled"] = was_cancelled
@@ -2201,6 +2312,7 @@ def collect_generation_candidates(
                 settings.grid,
                 settings.interval_ms,
                 debug=settings.debug,
+                output_format=getattr(settings, "output_format", "trickplay"),
             )
         ):
             skipped += 1

@@ -71,7 +71,7 @@ The service detects your active Kodi skin (`xbmc.gui` addon id) and selects seek
 | Estuary Mod v2 | `skin.estuary.modv2`, `skin.estuary.mod`, … | 460, 990, 1430 (+ wide 30, 990, 1860) |
 | Arctic Fuse 3 | `skin.arctic.fuse.3`, … | 240, 772, 1440 |
 | Arctic Fuse 2 | `skin.arctic.fuse.2`, … | 240, 772, 1440 |
-| Aeon Fuse | `skin.aeon.fuse` | Small OSD 292, 912, 1330; Big OSD 560, 740, 1300 (Fused Glass 388, 726, 1404) |
+| Aeon Fuse | `skin.aeon.fuse` | Small OSD 292, 816, 1330; Big OSD 560, 740, 1300 (Fused Glass 388, 726, 1404) |
 | Aeon Nox SiLVO | `skin.aeon.nox.silvo`, `skin.aeon.nox`, … | 0, 1039, 1920 |
 | Arctic Zephyr | `skin.arctic.zephyr`, … | 60, 1060, 1800 |
 | Arctic Zephyr 2 Resurrection | `skin.arctic.zephyr.2.resurrection.mod`, … | 60, 1060, 1800 |
@@ -209,6 +209,7 @@ and reports malformed names, unsupported grids, and invalid intervals separately
 - **Seek poll interval (ms)** — refresh rate while scrubbing (default 100, range 25–250)
 - **Skin profile** — auto-detect active skin, or force a listed profile (Estuary Mod v2, Arctic Fuse 3, Aeon Nox SiLVO, Arctic Zephyr, Arctic Horizon)
 - **Preview display mode** — **Auto (built-in overlay, skin fallback)** (default: renders via non-focusable `VideoFullScreen` controls with zero skin edits, falling back to an installed skin snippet if needed), **Built-in overlay (no skin edit)**, or **Skin snippet only**
+- **Prefer .bif files when available** — read `.bif` thumbnail archives directly when present alongside media (zero sprite decoding / lower RAM on CoreELEC), falling back to `.trickplay` folders. Use **Tools & Skin → Convert .trickplay to .bif** to convert existing `.trickplay` sidecars while keeping the `.trickplay` folders intact for Jellyfin.
 - **Enable debug logging** — logs seek targets, preview slots, visibility toggles, and active skin profile
 
 ### Preview adjustment (Settings → Preview adjustment)
@@ -271,6 +272,7 @@ Off by default. When disabled, all generator options are hidden.
 - **Library folder** — root path for batch and idle scans (must be writable for sidecar output). **Configure** the generator here, press **OK** to save, then use **Run** on the add-on’s Information page to start batch generation (not from inside Configure). If the path is empty or missing, batch generation opens the full Kodi folder browser and saves your selection. Prefer your OS mount path (e.g. `/storage/remote-shares/…`) when available — it is faster than `nfs://` URLs for generation.
 - **Generator thumbnail interval (ms)** — time between generated frames; included in the sidecar folder name (default `10000`, e.g. `320 - 10x10 - 1000`)
 - **Tile grid layout** — grid written into the sidecar folder name (e.g. `320 - 20x20 - 10000`); uses **Preferred tile width** and **Generator thumbnail interval**
+- **Generator output format** — write **Trickplay sprites (.trickplay)** (default), **BIF archive (.bif)**, or **Both (.trickplay + .bif)**
 - **Run** (add-on Information page) — scan the library folder and generate all missing sidecars with a progress dialog. Use **Configure** first and press **OK** so settings are saved before **Run**.
 - **fps-batch timeout cap** — maximum time allowed for one continuous fps-batch tile decode. The default is safe for ordinary PCs; increase it for fast local storage or reduce it on weak/remote systems.
 

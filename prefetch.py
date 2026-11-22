@@ -509,7 +509,11 @@ class ThumbPrefetch:
         until ``enable_episode_precrop`` so the first thumb can publish first.
         """
         settings = settings or read_prefetch_settings()
-        if not settings.enabled or not resolution.is_usable:
+        if (
+            not settings.enabled
+            or not resolution.is_usable
+            or getattr(resolution, "bif_path", "")
+        ):
             return
         self._debug = debug
         with self._decode_lock:
@@ -540,7 +544,12 @@ class ThumbPrefetch:
         ``enable_episode_precrop`` when preload is on.
         """
         settings = settings or read_prefetch_settings()
-        if not settings.enabled or not resolution.is_usable or lookup is None:
+        if (
+            not settings.enabled
+            or not resolution.is_usable
+            or lookup is None
+            or getattr(resolution, "bif_path", "")
+        ):
             return
         with self._decode_lock:
             self._episode_resolution = resolution
@@ -983,7 +992,11 @@ class ThumbPrefetch:
         seeking: bool = False,
     ) -> None:
         settings = settings or read_prefetch_settings()
-        if not settings.enabled or not resolution.is_usable:
+        if (
+            not settings.enabled
+            or not resolution.is_usable
+            or getattr(resolution, "bif_path", "")
+        ):
             return
 
         self._debug = debug
@@ -1033,7 +1046,12 @@ class ThumbPrefetch:
     ) -> None:
         """Prefetch remaining cells in the current sprite tile while OSD is idle."""
         settings = settings or read_prefetch_settings()
-        if not settings.enabled or not settings.idle_tile or not resolution.is_usable:
+        if (
+            not settings.enabled
+            or not settings.idle_tile
+            or not resolution.is_usable
+            or getattr(resolution, "bif_path", "")
+        ):
             return
 
         tile_path = center.tile_path

@@ -183,6 +183,9 @@ class SettingsUXTests(unittest.TestCase):
             "show_chapter_name",
             "install_skin_snippet_current",
             "preview_display_mode",
+            "prefer_bif",
+            "convert_to_bif",
+            "generator_output_format",
         ):
             self.assertIn(expected, setting_ids)
 
@@ -191,7 +194,7 @@ class SettingsUXTests(unittest.TestCase):
             Path("resources") / "language" / "resource.language.en_gb" / "strings.po",
         ):
             po_text = (ROOT / po_rel).read_text(encoding="utf-8")
-            for sid in range(32269, 32282):
+            for sid in range(32269, 32302):
                 self.assertIn(f'msgctxt "#{sid}"', po_text)
             for label_id in {
                 elem.attrib.get("label")
@@ -265,6 +268,7 @@ class BuiltInOverlayTests(unittest.TestCase):
         fake_window = MagicMock()
         fake_window.getWidth.return_value = 1280
         fake_window.getHeight.return_value = 720
+        fake_border = MagicMock()
         fake_image = MagicMock()
         fake_label = MagicMock()
 
@@ -275,7 +279,9 @@ class BuiltInOverlayTests(unittest.TestCase):
                 preview_overlay, "_fullscreen_video_window", return_value=fake_window
             ),
             patch.object(
-                preview_overlay.xbmcgui, "ControlImage", return_value=fake_image
+                preview_overlay.xbmcgui,
+                "ControlImage",
+                side_effect=[fake_border, fake_image],
             ) as mock_img_cls,
             patch.object(
                 preview_overlay.xbmcgui, "ControlLabel", return_value=fake_label
@@ -283,9 +289,13 @@ class BuiltInOverlayTests(unittest.TestCase):
         ):
             self.assertTrue(overlay.show_or_update(state))
             self.assertTrue(overlay.is_visible)
-            fake_window.addControls.assert_called_once_with([fake_image, fake_label])
-            # 1920x1080 -> 1280x720 scaling (2/3)
-            img_args = mock_img_cls.call_args[0]
+            fake_window.addControls.assert_called_once_with(
+                [fake_border, fake_image, fake_label]
+            )
+            # 1920x1080 -> 1280x720 scaling (2/3), plus 1px border around thumb
+            border_args = mock_img_cls.call_args_list[0][0]
+            img_args = mock_img_cls.call_args_list[1][0]
+            self.assertEqual(border_args[:4], (127, 503, 215, 122))
             self.assertEqual(img_args[:4], (128, 504, 213, 120))
             mock_lbl_cls.assert_called_once()
 
@@ -308,7 +318,9 @@ class BuiltInOverlayTests(unittest.TestCase):
         with patch.object(preview_overlay, "blocking_dialog_visible", return_value=True):
             self.assertFalse(overlay.show_or_update(state))
             self.assertFalse(overlay.is_visible)
-            fake_window.removeControls.assert_called_once_with([fake_image, fake_label])
+            fake_window.removeControls.assert_called_once_with(
+                [fake_border, fake_image, fake_label]
+            )
 
     def test_live_preview_paths_are_monotonic_and_pruned(self) -> None:
         import os
@@ -351,7 +363,7 @@ class AeonFuseProfileTests(unittest.TestCase):
                 side_effect=lambda expr: expr == "Skin.HasSetting(aeon.vglass)",
             ),
         ):
-            self.assertEqual(AEON_FUSE.active_seekbar(), (292, 912, 1330))
+            self.assertEqual(AEON_FUSE.active_seekbar(), (292, 816, 1330))
 
         # Big OSD (Aeon / VGlass)
         with (
@@ -425,7 +437,7 @@ class AeonFuseProfileTests(unittest.TestCase):
         with (
             patch.object(osd_layout, "active_profile", return_value=AEON_FUSE),
             patch("skin_profiles.active_profile", return_value=AEON_FUSE),
-            patch.object(SkinProfile, "active_seekbar", return_value=(292, 912, 1330)),
+            patch.object(SkinProfile, "active_seekbar", return_value=(292, 816, 1330)),
             patch.object(preview_dialog, "_set_properties"),
             patch.object(controller, "_sync_overlay") as mock_sync,
         ):
@@ -447,6 +459,335 @@ class AeonFuseProfileTests(unittest.TestCase):
             big_top = controller._last_placement.top
             self.assertLess(big_top, small_top)
             mock_sync.assert_called_once()
+
+
+class SkippyChapterFallbackTests(unittest.TestCase):
+    def test_uses_skippy_window_snapshot_when_kodi_chapter_empty(self) -> None:
+        import json
+        import skippy_chapters
+
+        payload = json.dumps(
+            {
+                "v": 1,
+                "path": "/media/ep1.mkv",
+                "segments": [
+                    {"start": 10.0, "end": 85.0, "label": "Intro"},
+                    {"start": 1200.0, "end": 1290.0, "label": "Credits"},
+                ],
+            }
+        )
+        fake_win = MagicMock()
+        fake_win.getProperty.return_value = payload
+        with (
+            patch.object(skippy_chapters.xbmc, "getInfoLabel", return_value=""),
+            patch.object(skippy_chapters.xbmcgui, "Window", return_value=fake_win),
+        ):
+            self.assertEqual(
+                skippy_chapters.resolve_chapter_or_skippy_label(45, "/media/ep1.mkv"),
+                "Intro",
+            )
+            self.assertEqual(
+                skippy_chapters.resolve_chapter_or_skippy_label(500, "/media/ep1.mkv"),
+                "",
+            )
+            self.assertEqual(
+                skippy_chapters.resolve_chapter_or_skippy_label(1250, "/media/ep1.mkv"),
+                "Credits",
+            )
+
+    def test_falls_back_to_chapters_xml_and_edl_sidecars(self) -> None:
+        import tempfile
+        import skippy_chapters
+
+        skippy_chapters.invalidate_skippy_chapter_cache()
+        fake_win = MagicMock()
+        fake_win.getProperty.return_value = ""
+        with tempfile.TemporaryDirectory() as tmp:
+            video = Path(tmp) / "Show.S01E01.mkv"
+            video.write_bytes(b"")
+            chapters_xml = Path(tmp) / "Show.S01E01_chapters.xml"
+            chapters_xml.write_text(
+                "<Chapters><EditionEntry>"
+                "<ChapterAtom><ChapterTimeStart>00:00:00.000</ChapterTimeStart>"
+                "<ChapterDisplay><ChapterString>Cold Open</ChapterString></ChapterDisplay></ChapterAtom>"
+                "<ChapterAtom><ChapterTimeStart>00:02:00.000</ChapterTimeStart>"
+                "<ChapterDisplay><ChapterString>Main Story</ChapterString></ChapterDisplay></ChapterAtom>"
+                "</EditionEntry></Chapters>",
+                encoding="utf-8",
+            )
+            with (
+                patch.object(skippy_chapters.xbmc, "getInfoLabel", return_value=""),
+                patch.object(skippy_chapters.xbmcgui, "Window", return_value=fake_win),
+            ):
+                self.assertEqual(
+                    skippy_chapters.resolve_chapter_or_skippy_label(30, str(video)),
+                    "Cold Open",
+                )
+                self.assertEqual(
+                    skippy_chapters.resolve_chapter_or_skippy_label(180, str(video)),
+                    "Main Story",
+                )
+
+            chapters_xml.unlink()
+            skippy_chapters.invalidate_skippy_chapter_cache()
+            edl = Path(tmp) / "Show.S01E01.edl"
+            edl.write_text("15.0 95.0 4 # Opening Theme\n", encoding="utf-8")
+            with (
+                patch.object(skippy_chapters.xbmc, "getInfoLabel", return_value=""),
+                patch.object(skippy_chapters.xbmcgui, "Window", return_value=fake_win),
+            ):
+                self.assertEqual(
+                    skippy_chapters.resolve_chapter_or_skippy_label(50, str(video)),
+                    "Opening Theme",
+                )
+
+
+class BifFormatTests(unittest.TestCase):
+    def test_write_parse_read_and_resolve_bif(self) -> None:
+        import io
+        import tempfile
+        import bif_format
+        import thumb_cropper
+        import trickplay_resolver
+        from PIL import Image
+
+        frames: list[bytes] = []
+        for color in ((255, 0, 0), (0, 255, 0), (0, 0, 255)):
+            buf = io.BytesIO()
+            Image.new("RGB", (320, 180), color).save(buf, format="JPEG")
+            frames.append(buf.getvalue())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            video = Path(tmp) / "Movie.mkv"
+            video.write_bytes(b"")
+            bif_path = Path(tmp) / "Movie-320.bif"
+            self.assertTrue(bif_format.write_bif_file(str(bif_path), frames, 10000))
+
+            index = bif_format.parse_bif_index(str(bif_path))
+            self.assertIsNotNone(index)
+            assert index is not None
+            self.assertEqual(index.frame_count, 3)
+            self.assertEqual(index.interval_ms, 10000)
+            self.assertEqual((index.thumb_width, index.thumb_height), (320, 180))
+            self.assertEqual(bif_format.read_bif_frame_bytes(str(bif_path), 1), frames[1])
+
+            with patch.object(trickplay_resolver, "_prefer_bif_enabled", return_value=True):
+                res = trickplay_resolver.load_trickplay_for_file(str(video), 320, 10000, 30)
+            self.assertIsNotNone(res)
+            assert res is not None
+            self.assertEqual(res.bif_path, str(bif_path))
+            self.assertTrue(res.is_usable)
+
+            lookup = trickplay_resolver.lookup_thumbnail(res, 20, 10000)
+            self.assertIsNotNone(lookup)
+            assert lookup is not None
+            self.assertEqual(lookup.col, 2)
+
+            cache_dir = Path(tmp) / "cache"
+            temp_dir = Path(tmp) / "temp"
+            with (
+                patch.object(thumb_cropper, "CACHE_DIR", str(cache_dir)),
+                patch.object(thumb_cropper, "TEMP_DIR", str(temp_dir)),
+            ):
+                thumb_path = thumb_cropper.get_cropped_thumb_path(
+                    lookup.tile_path,
+                    lookup.col,
+                    lookup.row,
+                    lookup.thumb_width,
+                    lookup.thumb_height,
+                )
+            self.assertIsNotNone(thumb_path)
+            assert thumb_path is not None
+            self.assertTrue(Path(thumb_path).is_file())
+            self.assertEqual(Path(thumb_path).read_bytes(), frames[2])
+
+    def test_convert_trickplay_to_bif_keeps_trickplay_and_trims_black_tail(self) -> None:
+        import tempfile
+        import bif_format
+        from PIL import Image
+        from trickplay_resolver import TrickplayResolution
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tp_dir = Path(tmp) / "Show.S01E01.trickplay" / "320 - 2x2 - 5000"
+            tp_dir.mkdir(parents=True)
+            tile_path = tp_dir / "0.jpg"
+            # 2x2 grid of 160x90: 3 colored cells + 1 black padding cell
+            sprite = Image.new("RGB", (320, 180), (0, 0, 0))
+            sprite.paste(Image.new("RGB", (160, 90), (200, 40, 40)), (0, 0))
+            sprite.paste(Image.new("RGB", (160, 90), (40, 200, 40)), (160, 0))
+            sprite.paste(Image.new("RGB", (160, 90), (40, 40, 200)), (0, 90))
+            sprite.save(tile_path, format="JPEG", quality=90)
+
+            res = TrickplayResolution(
+                width=160,
+                tile_width=2,
+                tile_height=2,
+                tiles_dir=str(tp_dir),
+                tile_paths=(str(tile_path),),
+                interval_ms=5000,
+                thumb_width=160,
+                thumb_height=90,
+                thumbnail_count=4,
+            )
+            out_bif = Path(tmp) / "Show.S01E01-160.bif"
+            ok, count = bif_format.convert_trickplay_to_bif(res, str(out_bif))
+            self.assertTrue(ok)
+            self.assertEqual(count, 3)
+            self.assertTrue(out_bif.is_file())
+            # Original .trickplay sprite is kept intact
+            self.assertTrue(tile_path.is_file())
+
+    def test_run_convert_bif_dialog_single_file_smoke(self) -> None:
+        import tempfile
+        import script_tools
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            video = Path(tmp) / "Movie.mkv"
+            video.write_bytes(b"")
+            tp_dir = Path(tmp) / "Movie.trickplay" / "320 - 1x1 - 10000"
+            tp_dir.mkdir(parents=True)
+            Image.new("RGB", (320, 180), (10, 20, 30)).save(
+                tp_dir / "0.jpg", format="JPEG"
+            )
+
+            fake_dialog = MagicMock()
+            fake_dialog.select.return_value = 1  # Pick a single video file
+            fake_dialog.browse.return_value = str(video)
+            fake_progress = MagicMock()
+            fake_progress.iscanceled.return_value = False
+
+            with (
+                patch.object(script_tools.xbmcgui, "Dialog", return_value=fake_dialog),
+                patch.object(
+                    script_tools.xbmcgui, "DialogProgress", return_value=fake_progress
+                ),
+                patch("pillow_installer.ensure_pillow_loaded", return_value=True),
+                patch(
+                    "generator_settings.read_generator_settings",
+                    return_value=SimpleNamespace(library_path=""),
+                ),
+                patch(
+                    "generator_settings.read_runtime_settings",
+                    return_value=SimpleNamespace(
+                        preferred_width=320,
+                        interval_ms=10000,
+                        interval_preference="preferred",
+                        auto_tile_grid=True,
+                        manual_tile_grid="10x10",
+                    ),
+                ),
+            ):
+                script_tools.run_convert_bif_dialog()
+
+            out_bif = Path(tmp) / "Movie-320.bif"
+            self.assertTrue(out_bif.is_file())
+            fake_dialog.ok.assert_called_once()
+
+    def test_run_convert_bif_dialog_folder_choice_uses_browse_library_folder(self) -> None:
+        import tempfile
+        import script_tools
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            show_dir = Path(tmp) / "MyShow"
+            show_dir.mkdir()
+            video = show_dir / "MyShow.S01E01.mkv"
+            video.write_bytes(b"")
+            tp_dir = show_dir / "MyShow.S01E01.trickplay" / "320 - 1x1 - 10000"
+            tp_dir.mkdir(parents=True)
+            Image.new("RGB", (320, 180), (50, 60, 70)).save(
+                tp_dir / "0.jpg", format="JPEG"
+            )
+
+            fake_dialog = MagicMock()
+            fake_dialog.select.return_value = 0  # Pick a movie or TV show folder
+            fake_dialog.browseSingle.return_value = str(show_dir)
+            fake_progress = MagicMock()
+            fake_progress.iscanceled.return_value = False
+
+            with (
+                patch.object(script_tools.xbmcgui, "Dialog", return_value=fake_dialog),
+                patch(
+                    "library_path_browse.xbmcgui.Dialog", return_value=fake_dialog
+                ),
+                patch.object(
+                    script_tools.xbmcgui, "DialogProgress", return_value=fake_progress
+                ),
+                patch("pillow_installer.ensure_pillow_loaded", return_value=True),
+                patch(
+                    "trickplay_generator.iter_library_videos",
+                    return_value=[str(video)],
+                ),
+                patch(
+                    "generator_settings.read_generator_settings",
+                    return_value=SimpleNamespace(library_path=tmp),
+                ),
+                patch(
+                    "generator_settings.read_runtime_settings",
+                    return_value=SimpleNamespace(
+                        preferred_width=320,
+                        interval_ms=10000,
+                        interval_preference="preferred",
+                        auto_tile_grid=True,
+                        manual_tile_grid="10x10",
+                    ),
+                ),
+            ):
+                script_tools.run_convert_bif_dialog()
+
+            out_bif = show_dir / "MyShow.S01E01-320.bif"
+            self.assertTrue(out_bif.is_file())
+            fake_dialog.ok.assert_called_once()
+
+    def test_has_generated_sidecar_respects_output_format(self) -> None:
+        import tempfile
+        import bif_format
+        import trickplay_generator
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            video = Path(tmp) / "Ep1.mkv"
+            video.write_bytes(b"")
+            bif_path = Path(tmp) / "Ep1-320.bif"
+
+            # Only .trickplay exists
+            tp_dir = Path(tmp) / "Ep1.trickplay" / "320 - 10x10 - 10000"
+            tp_dir.mkdir(parents=True)
+            Image.new("RGB", (320, 180), (1, 2, 3)).save(tp_dir / "0.jpg", format="JPEG")
+
+            self.assertTrue(
+                trickplay_generator.has_generated_sidecar(
+                    str(video), 320, "10x10", 10000, output_format="trickplay"
+                )
+            )
+            self.assertFalse(
+                trickplay_generator.has_generated_sidecar(
+                    str(video), 320, "10x10", 10000, output_format="bif"
+                )
+            )
+            self.assertFalse(
+                trickplay_generator.has_generated_sidecar(
+                    str(video), 320, "10x10", 10000, output_format="both"
+                )
+            )
+
+            # Now create .bif as well
+            import io
+            buf = io.BytesIO()
+            Image.new("RGB", (320, 180), (1, 2, 3)).save(buf, format="JPEG")
+            bif_format.write_bif_file(str(bif_path), [buf.getvalue()], 10000)
+
+            self.assertTrue(
+                trickplay_generator.has_generated_sidecar(
+                    str(video), 320, "10x10", 10000, output_format="bif"
+                )
+            )
+            self.assertTrue(
+                trickplay_generator.has_generated_sidecar(
+                    str(video), 320, "10x10", 10000, output_format="both"
+                )
+            )
 
 
 if __name__ == "__main__":

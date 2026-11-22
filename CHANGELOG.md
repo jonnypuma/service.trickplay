@@ -17,6 +17,17 @@ From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
   **Bald** (small & big OSD), **Daylight** (small & big OSD), **Glass** (small &
   big OSD), **Duotone**, **Fold**, **Groove**, **Majan**, **Passepartout**, and
   **Six Degrees**.
+- **Built-in overlay outline** — adds a crisp 2 px border around the built-in
+  overlay thumbnail that automatically adapts to any thumbnail aspect ratio.
+- **Skippy chapter/segment fallback** — when Kodi reports no embedded chapter
+  name, falls back to `service.skippy`'s live segment snapshot
+  (`skippy.parse_cache_snapshot.v1`) or sidecar `*_chapters.xml` / `.edl` files.
+- **Native `.bif` reader & `.trickplay` → `.bif` converter** — reads sibling
+  `.bif` archives directly with zero Pillow/sprite decoding overhead (ideal for
+  CoreELEC/ARM), adds **Convert .trickplay to .bif** under **Tools & Skin**
+  (supporting a single video, show/movie folder, or entire library while keeping
+  `.trickplay` folders intact), and adds **Generator output format**
+  (`Trickplay sprites`, `BIF archive`, or `Both`) in generator settings.
 
 ### Changed
 
@@ -33,6 +44,13 @@ From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 - **Preview repositions when switching between Small OSD and Big OSD** —
   refresh placement and built-in overlay coordinates when opening or closing the
   full OSD while a preview is already visible (even when scrubbing has stopped).
+- **Continuous preview updates during long 5+ min scrubs** — throttles in-flight
+  crop cancellation so at least one fresh frame publishes every 250 ms during
+  continuous rapid scrubbing, and preloads `.bif` files into RAM for
+  synchronous `< 1 ms` live preview writes without SD/eMMC flash thrashing.
+- **Aeon Fuse Small OSD clearance** — raised the Small OSD anchor to clear the
+  `AGOSD_Bubble` time pill and OSD panel when displaying the timestamp below the
+  thumbnail.
 
 ## [9.5.0] - 2026-11-21
 

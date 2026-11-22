@@ -198,3 +198,173 @@ def run_install_tools_dialog(*, from_playback_prompt: bool = False) -> None:
     except ImportError:
         pass
 
+
+def run_convert_bif_dialog() -> None:
+    """Convert existing .trickplay folders under Library folder to .bif (keeps .trickplay)."""
+    import os
+    import xbmcvfs
+    from bif_format import (
+        bif_output_path_for_media,
+        convert_trickplay_to_bif,
+        find_bif_for_media,
+    )
+    from generator_settings import read_generator_settings, read_runtime_settings
+    from library_path_browse import browse_library_folder
+    from pillow_installer import ensure_pillow_loaded
+    from trickplay_generator import iter_library_videos
+    from trickplay_resolver import (
+        enrich_resolution,
+        select_resolution,
+        trickplay_root_for_media,
+    )
+    from vfs_paths import path_variants, vfs_is_dir
+
+    title = _ADDON.getLocalizedString(32295) or "Convert .trickplay to .bif"
+    if not ensure_pillow_loaded():
+        xbmcgui.Dialog().ok(
+            title,
+            "Pillow is required to crop sprite tiles into .bif files. "
+            "Run Install preview tools first.",
+        )
+        return
+
+    gen_settings = read_generator_settings()
+    library_path = (gen_settings.library_path or "").strip()
+
+    options = [
+        "Pick a movie or TV show folder",
+        "Pick a single video file",
+    ]
+    if library_path and xbmcvfs.exists(library_path):
+        options.append(f"Entire library folder ({library_path})")
+    else:
+        options.append("Entire library folder (browse...)")
+
+    choice = xbmcgui.Dialog().select(title, options)
+    if choice < 0:
+        return
+
+    media_files: list[str] = []
+    scan_target = ""
+    if choice == 0:
+        chosen_dir = browse_library_folder(
+            "Select movie or TV show folder",
+            current=library_path,
+        )
+        if not chosen_dir:
+            return
+        scan_target = chosen_dir
+    elif choice == 1:
+        chosen_file = xbmcgui.Dialog().browse(
+            1,
+            "Select video file",
+            "",
+            "",
+            False,
+            False,
+            library_path or "",
+        )
+        if not chosen_file:
+            return
+        media_files = [str(chosen_file)]
+        scan_target = str(chosen_file)
+    else:
+        if not library_path or not xbmcvfs.exists(library_path):
+            chosen_dir = browse_library_folder(title, current=library_path)
+            if not chosen_dir:
+                return
+            library_path = chosen_dir
+        scan_target = library_path
+
+    runtime = read_runtime_settings()
+    progress = xbmcgui.DialogProgress()
+    progress.create(title, f"Scanning {scan_target}...")
+    if not media_files:
+        try:
+            media_files = iter_library_videos(
+                scan_target,
+                should_cancel=progress.iscanceled,
+            )
+        except Exception as exc:
+            progress.close()
+            xbmcgui.Dialog().ok(title, f"Library scan failed: {exc}")
+            return
+
+    candidates: list[tuple[str, object, str]] = []
+    for idx, media in enumerate(media_files):
+        if progress.iscanceled():
+            progress.close()
+            return
+        if idx % 20 == 0:
+            progress.update(
+                int(idx * 100 / max(len(media_files), 1)),
+                f"Checking sidecars ({idx}/{len(media_files)})...",
+            )
+        if find_bif_for_media(media, runtime.preferred_width):
+            continue
+        for variant in path_variants(media):
+            tp_root = trickplay_root_for_media(variant)
+            if not vfs_is_dir(tp_root):
+                continue
+            res = select_resolution(
+                tp_root,
+                runtime.preferred_width,
+                preferred_interval_ms=runtime.interval_ms,
+                interval_preference=runtime.interval_preference,
+            )
+            if res is None:
+                continue
+            enriched = enrich_resolution(
+                res,
+                0,
+                res.interval_ms,
+                auto_tile_grid=runtime.auto_tile_grid,
+                manual_tile_grid=runtime.manual_tile_grid,
+                probe_last_tile=False,
+            )
+            if enriched.is_usable:
+                out_path = bif_output_path_for_media(variant, enriched.width)
+                candidates.append((media, enriched, out_path))
+                break
+
+    if not candidates:
+        progress.close()
+        xbmcgui.Dialog().ok(
+            title,
+            "No unconverted .trickplay sidecars found under the library folder.",
+        )
+        return
+
+    converted = 0
+    failed = 0
+    cancelled = False
+    for idx, (media, res, out_path) in enumerate(candidates):
+        if progress.iscanceled():
+            cancelled = True
+            break
+        name = os.path.basename(media)
+        progress.update(
+            int(idx * 100 / len(candidates)),
+            f"Converting ({idx + 1}/{len(candidates)}): {name}",
+        )
+        ok, _count = convert_trickplay_to_bif(
+            res,
+            out_path,
+            should_cancel=progress.iscanceled,
+        )
+        if progress.iscanceled():
+            cancelled = True
+            break
+        if ok:
+            converted += 1
+        else:
+            failed += 1
+
+    progress.close()
+    status = "Cancelled. " if cancelled else ""
+    xbmcgui.Dialog().ok(
+        title,
+        f"{status}Converted {converted} file(s) to .bif ({failed} failed).\n"
+        "Original .trickplay folders were kept intact.",
+    )
+
