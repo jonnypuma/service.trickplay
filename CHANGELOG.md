@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 
+## [9.5.5] - 2026-11-22
+
+### Fixed
+
+- **Pillow post-install import on Docker / musl Linux** — invalidates Python
+  import caches (`importlib.invalidate_caches()`) and clears stale `PIL` /
+  `pillow.libs` directories after wheel extraction, selects `musllinux` wheels
+  on Alpine/musl containers, and logs/reports the exact `ImportError` reason if
+  import still fails.
+
+## [9.5.4] - 2026-11-22
+
+### Fixed
+
+- **Pillow installer on Python 3.14 / Linux (`cp314`)** — falls back to the
+  latest PyPI Pillow release when `10.4.0` has no wheel for the active Python
+  ABI (e.g. `cp314` on headless Docker Kodi), and matches compound manylinux
+  platform tags (`manylinux_2_27_x86_64.manylinux_2_28_x86_64`).
+- **Generator ffmpeg / `dovi_tool` install path on non-CoreELEC Linux** —
+  checks whether `/storage/.kodi` exists and is writable before selecting
+  `/storage/.kodi/system/ffmpeg`, falling back to
+  `special://profile/addon_data/service.trickplay/system/ffmpeg` on standard
+  Linux and headless Docker containers instead of failing with `PermissionError`
+  on `/storage`.
+
 ## [9.5.3] - 2026-11-22
 
 ### Fixed

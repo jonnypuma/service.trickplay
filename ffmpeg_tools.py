@@ -131,14 +131,22 @@ def _program_path(directory: str, stem: str) -> str:
     return os.path.join(directory, _exe_name(stem))
 
 
+def _coreelec_ffmpeg_root_usable() -> bool:
+    """True on CoreELEC / LibreELEC where /storage/.kodi exists and is writable."""
+    kodi_dir = "/storage/.kodi"
+    return os.path.isdir(kodi_dir) and os.access(kodi_dir, os.W_OK | os.X_OK)
+
+
 def addon_ffmpeg_install_roots() -> tuple[str, ...]:
     """Roots where this add-on installs downloaded ffmpeg builds (jellyfin-ffmpeg, legacy BtbN/Gyan)."""
+    profile_root = xbmcvfs.translatePath(
+        f"special://profile/addon_data/{ADDON_FFMPEG_INSTALL_ID}/system/ffmpeg"
+    )
     if sys.platform.startswith("win"):
-        root = xbmcvfs.translatePath(
-            f"special://profile/addon_data/{ADDON_FFMPEG_INSTALL_ID}/system/ffmpeg"
-        )
-        return (root,)
-    return DEFAULT_GENERATOR_FFMPEG_ROOTS
+        return (profile_root,)
+    if _coreelec_ffmpeg_root_usable():
+        return ("/storage/.kodi/system/ffmpeg", profile_root)
+    return (profile_root,)
 
 
 def default_install_root() -> str:

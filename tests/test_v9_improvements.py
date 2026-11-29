@@ -790,5 +790,100 @@ class BifFormatTests(unittest.TestCase):
             )
 
 
+class HeadlessToolInstallTests(unittest.TestCase):
+    def test_pillow_wheel_matches_compound_manylinux_tag_and_falls_back_to_latest(self) -> None:
+        import tempfile
+        import pillow_installer
+
+        self.assertTrue(
+            pillow_installer._wheel_matches(
+                "pillow-13.0.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+                "cp314",
+                ["manylinux_2_28_x86_64"],
+            )
+        )
+        with (
+            patch.object(pillow_installer.sys, "platform", "linux"),
+            patch.object(pillow_installer.platform, "machine", return_value="x86_64"),
+            patch.object(pillow_installer, "_is_musl_linux", return_value=True),
+        ):
+            self.assertEqual(
+                pillow_installer._platform_tag_candidates(),
+                ["musllinux_1_2_x86_64", "musllinux_1_1_x86_64"],
+            )
+
+        pinned_payload = {"urls": []}
+        latest_payload = {
+            "info": {"version": "13.0.0"},
+            "urls": [
+                {
+                    "packagetype": "bdist_wheel",
+                    "filename": "pillow-13.0.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+                    "url": "https://files.pythonhosted.org/pillow-13.0.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+                }
+            ],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            with (
+                patch.object(pillow_installer, "_python_tag", return_value="cp314"),
+                patch.object(
+                    pillow_installer,
+                    "_platform_tag_candidates",
+                    return_value=["manylinux_2_28_x86_64"],
+                ),
+                patch.object(
+                    pillow_installer,
+                    "_fetch_pypi_payload",
+                    side_effect=[pinned_payload, latest_payload],
+                ),
+                patch.object(
+                    pillow_installer, "default_pillow_site_packages", return_value=tmp
+                ),
+                patch.object(pillow_installer, "_download"),
+                patch.object(pillow_installer, "_install_wheel"),
+                patch.object(
+                    pillow_installer, "ensure_pillow_loaded", return_value=True
+                ),
+            ):
+                ok, detail = pillow_installer.install_pillow()
+                self.assertTrue(ok)
+                self.assertEqual(detail, "Pillow 13.0.0")
+
+    def test_ffmpeg_install_root_uses_profile_when_storage_unwritable(self) -> None:
+        import ffmpeg_tools
+
+        with (
+            patch.object(ffmpeg_tools.sys, "platform", "linux"),
+            patch.object(
+                ffmpeg_tools.xbmcvfs,
+                "translatePath",
+                return_value="/data/.kodi/userdata/addon_data/service.trickplay/system/ffmpeg",
+            ),
+            patch.object(
+                ffmpeg_tools, "_coreelec_ffmpeg_root_usable", return_value=False
+            ),
+        ):
+            self.assertEqual(
+                ffmpeg_tools.addon_ffmpeg_install_roots(),
+                ("/data/.kodi/userdata/addon_data/service.trickplay/system/ffmpeg",),
+            )
+
+        with (
+            patch.object(ffmpeg_tools.sys, "platform", "linux"),
+            patch.object(
+                ffmpeg_tools.xbmcvfs,
+                "translatePath",
+                return_value="/storage/.kodi/userdata/addon_data/service.trickplay/system/ffmpeg",
+            ),
+            patch.object(
+                ffmpeg_tools, "_coreelec_ffmpeg_root_usable", return_value=True
+            ),
+        ):
+            self.assertEqual(
+                ffmpeg_tools.addon_ffmpeg_install_roots()[0],
+                "/storage/.kodi/system/ffmpeg",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

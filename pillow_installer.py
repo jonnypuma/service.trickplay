@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import glob
+import importlib
 import json
 import os
 import platform
+import shutil
 import sys
+import sysconfig
 import tempfile
 import urllib.error
 import urllib.request
@@ -17,11 +21,13 @@ import xbmcvfs
 
 from vfs_paths import local_path as _local_path
 
-# Pinned release with broad wheel coverage (PyPI).
+# Pinned release with broad wheel coverage (PyPI), plus latest fallback for newer Python (e.g. cp314).
 PILLOW_VERSION = "10.4.0"
 PYPI_JSON_URL = f"https://pypi.org/pypi/Pillow/{PILLOW_VERSION}/json"
+PYPI_LATEST_JSON_URL = "https://pypi.org/pypi/Pillow/json"
 
 _pillow_available: bool | None = None
+_pillow_last_error: str = ""
 _site_packages: str | None = None
 
 
@@ -46,6 +52,15 @@ def _python_tag() -> str:
     return f"cp{major}{minor}"
 
 
+def _is_musl_linux() -> bool:
+    if os.path.exists("/etc/alpine-release"):
+        return True
+    if glob.glob("/lib/ld-musl-*.so*"):
+        return True
+    host_gnu = (sysconfig.get_config_var("HOST_GNU_TYPE") or "").lower()
+    return "musl" in host_gnu
+
+
 def _platform_tag_candidates() -> list[str]:
     machine = platform.machine().lower()
     if sys.platform.startswith("win"):
@@ -56,15 +71,22 @@ def _platform_tag_candidates() -> list[str]:
         if machine in ("aarch64", "arm64"):
             return ["macosx_11_0_arm64", "macosx_10_9_universal2"]
         return ["macosx_10_10_x86_64"]
+    is_musl = _is_musl_linux()
     if machine in ("aarch64", "arm64"):
+        if is_musl:
+            return ["musllinux_1_2_aarch64", "musllinux_1_1_aarch64"]
         return [
             "manylinux_2_28_aarch64",
+            "manylinux_2_27_aarch64",
             "manylinux2014_aarch64",
             "linux_aarch64",
         ]
     if machine in ("x86_64", "amd64"):
+        if is_musl:
+            return ["musllinux_1_2_x86_64", "musllinux_1_1_x86_64"]
         return [
             "manylinux_2_28_x86_64",
+            "manylinux_2_27_x86_64",
             "manylinux_2_17_x86_64",
             "manylinux2014_x86_64",
             "linux_x86_64",
@@ -82,8 +104,10 @@ def _wheel_matches(filename: str, py_tag: str, platform_tags: list[str]) -> bool
     if len(parts) < 5:
         return False
     wheel_py = parts[2]
-    wheel_platform = parts[4]
-    if not any(wheel_platform == tag.lower() for tag in platform_tags):
+    wheel_platforms = parts[4].split(".")
+    if not any(
+        wp == tag.lower() for wp in wheel_platforms for tag in platform_tags
+    ):
         return False
     if wheel_py == py_tag or wheel_py == "py3":
         return True
@@ -164,11 +188,17 @@ def _addon_pillow_dir() -> str | None:
 
 def ensure_pillow_loaded(*, force: bool = False) -> bool:
     """Import Pillow from the add-on wheel (libjpeg-turbo) or Kodi's Python."""
-    global _pillow_available
+    global _pillow_available, _pillow_last_error
     if not force and _pillow_available is True:
         return True
     if not force and _pillow_available is False:
         return False
+
+    if force:
+        importlib.invalidate_caches()
+        for mod_name in list(sys.modules):
+            if mod_name == "PIL" or mod_name.startswith("PIL."):
+                sys.modules.pop(mod_name, None)
 
     addon_dir = _addon_pillow_dir()
     if addon_dir is not None and "PIL" not in sys.modules:
@@ -178,20 +208,25 @@ def ensure_pillow_loaded(*, force: bool = False) -> bool:
         from PIL import Image  # noqa: F401
 
         _pillow_available = True
+        _pillow_last_error = ""
         _log_pillow_source()
         return True
-    except ImportError:
-        pass
+    except (ImportError, OSError) as exc:
+        _pillow_last_error = str(exc)
 
     _register_site_packages()
+    importlib.invalidate_caches()
     try:
         from PIL import Image  # noqa: F401
 
         _pillow_available = True
+        _pillow_last_error = ""
         _log_pillow_source()
         return True
-    except ImportError:
+    except (ImportError, OSError) as exc:
         _pillow_available = False
+        _pillow_last_error = str(exc)
+        _log(f"Pillow import failed: {exc}", xbmc.LOGWARNING)
         return False
 
 
@@ -229,8 +264,21 @@ def _download(url: str, dest: str, progress: Callable[[int, str], None] | None) 
 def _install_wheel(wheel_path: str, site_packages: str) -> None:
     local_site = _local_path(site_packages)
     os.makedirs(local_site, exist_ok=True)
+    for stale in ("PIL", "pillow.libs"):
+        stale_dir = os.path.join(local_site, stale)
+        if os.path.isdir(stale_dir):
+            shutil.rmtree(stale_dir, ignore_errors=True)
     with zipfile.ZipFile(wheel_path, "r") as archive:
         archive.extractall(local_site)
+    importlib.invalidate_caches()
+
+
+def _fetch_pypi_payload(url: str) -> dict:
+    with urllib.request.urlopen(
+        urllib.request.Request(url, headers={"User-Agent": "service.trickplay/5.0"}),
+        timeout=60,
+    ) as response:
+        return json.loads(response.read().decode("utf-8"))
 
 
 def install_pillow(
@@ -238,7 +286,7 @@ def install_pillow(
     progress: Callable[[int, str], None] | None = None,
     should_cancel: Callable[[], bool] | None = None,
 ) -> tuple[bool, str]:
-    """Download and install a pinned Pillow wheel into add-on site-packages."""
+    """Download and install a compatible Pillow wheel into add-on site-packages."""
     if should_cancel and should_cancel():
         return False, "cancelled"
 
@@ -251,19 +299,26 @@ def install_pillow(
         progress(0, "Fetching Pillow release info…")
 
     try:
-        with urllib.request.urlopen(
-            urllib.request.Request(PYPI_JSON_URL, headers={"User-Agent": "service.trickplay/5.0"}),
-            timeout=60,
-        ) as response:
-            payload = json.loads(response.read().decode("utf-8"))
+        payload = _fetch_pypi_payload(PYPI_JSON_URL)
     except (urllib.error.URLError, OSError, json.JSONDecodeError, ValueError) as exc:
         return False, f"PyPI lookup failed: {exc}"
 
+    resolved_version = PILLOW_VERSION
     wheel_url = _select_wheel_url(payload)
+    if not wheel_url:
+        try:
+            latest_payload = _fetch_pypi_payload(PYPI_LATEST_JSON_URL)
+        except (urllib.error.URLError, OSError, json.JSONDecodeError, ValueError) as exc:
+            return False, f"PyPI lookup failed: {exc}"
+        resolved_version = (
+            (latest_payload.get("info") or {}).get("version") or PILLOW_VERSION
+        )
+        wheel_url = _select_wheel_url(latest_payload)
+
     if not wheel_url:
         return (
             False,
-            f"No Pillow {PILLOW_VERSION} wheel for Python {py_tag} on "
+            f"No Pillow {resolved_version} wheel for Python {py_tag} on "
             f"{platform_tags[0]}",
         )
 
@@ -298,9 +353,10 @@ def install_pillow(
     if ensure_pillow_loaded(force=True):
         if progress:
             progress(100, "Pillow ready")
-        return True, f"Pillow {PILLOW_VERSION}"
+        return True, f"Pillow {resolved_version}"
 
-    return False, "Pillow installed but import failed"
+    detail = f": {_pillow_last_error}" if _pillow_last_error else ""
+    return False, f"Pillow installed but import failed{detail}"
 
 
 def prompt_and_install_pillow(
