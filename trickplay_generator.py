@@ -15,7 +15,11 @@ from dataclasses import dataclass, field
 import xbmc
 import xbmcvfs
 
-from ffmpeg_tools import resolve_generator_ffmpeg_tools, subprocess_hide_window_kwargs
+from ffmpeg_tools import (
+    close_process_pipes,
+    resolve_generator_ffmpeg_tools,
+    subprocess_hide_window_kwargs,
+)
 from generator_extract_modes import (
     EXTRACT_MODE_ACCURATE,
     EXTRACT_MODE_BATCH_SEEKS,
@@ -494,25 +498,28 @@ def _run_subprocess_cancellable(
         return (-1, str(exc))
 
     deadline = time.monotonic() + timeout
-    while proc.poll() is None:
-        if _is_cancelled(should_cancel):
-            proc.kill()
-            try:
-                proc.communicate(timeout=5)
-            except subprocess.TimeoutExpired:
-                pass
-            return (None, "cancelled")
-        if time.monotonic() >= deadline:
-            proc.kill()
-            try:
-                _, detail = proc.communicate(timeout=5)
-            except subprocess.TimeoutExpired:
-                detail = "timeout"
-            return (-1, detail or "timeout")
-        time.sleep(0.15)
+    try:
+        while proc.poll() is None:
+            if _is_cancelled(should_cancel):
+                proc.kill()
+                try:
+                    proc.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass
+                return (None, "cancelled")
+            if time.monotonic() >= deadline:
+                proc.kill()
+                try:
+                    _, detail = proc.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    detail = "timeout"
+                return (-1, detail or "timeout")
+            time.sleep(0.15)
 
-    _, detail = proc.communicate()
-    return (proc.returncode, (detail or "").strip())
+        _, detail = proc.communicate()
+        return (proc.returncode, (detail or "").strip())
+    finally:
+        close_process_pipes(proc)
 
 
 def _insert_before_output(cmd: list[str], extra: tuple[str, ...]) -> list[str]:
@@ -1404,6 +1411,9 @@ def _generate_trickplay_for_media(
     )
     output_dir = final_output_dir
 
+    output_format = (
+        getattr(settings, "output_format", "trickplay") or "trickplay"
+    ).strip().lower()
     matching = find_matching_sidecar_resolution(
         media_path,
         settings.tile_width,
@@ -1411,21 +1421,58 @@ def _generate_trickplay_for_media(
         settings.interval_ms,
         debug=settings.debug,
     )
-    if matching is not None:
+    existing_tiles_dir = (
+        matching.tiles_dir
+        if matching is not None
+        else (output_dir if _has_jpg_tiles(output_dir) else "")
+    )
+    if existing_tiles_dir:
         if not settings.overwrite_existing:
-            _debug(
-                settings,
-                f"Skipping existing sidecar: {matching.tiles_dir}",
-            )
+            if output_format in ("bif", "both"):
+                from bif_format import find_bif_for_media
+
+                if find_bif_for_media(media_path, settings.tile_width):
+                    _debug(
+                        settings,
+                        f"Skipping existing sidecar + .bif: {existing_tiles_dir}",
+                    )
+                    return True
+                bif_ok, bif_count = _write_bif_from_generated_tiles(
+                    media_path,
+                    existing_tiles_dir,
+                    settings,
+                    should_cancel=should_cancel,
+                )
+                if bif_ok:
+                    metrics["tiles_written"] = bif_count
+                    _log(
+                        f"Fast-path converted existing .trickplay -> .bif "
+                        f"({bif_count} frame(s)) for {os.path.basename(media_path)}"
+                    )
+                    return True
+                if _is_cancelled(should_cancel):
+                    metrics["cancelled"] = True
+                    return False
+                _log(
+                    f"Fast-path .trickplay -> .bif failed for "
+                    f"{os.path.basename(media_path)}; falling back to ffmpeg",
+                    xbmc.LOGWARNING,
+                )
+            else:
+                _debug(
+                    settings,
+                    f"Skipping existing sidecar: {existing_tiles_dir}",
+                )
+                return True
+        else:
+            _clear_sidecar_tiles(existing_tiles_dir)
+            _log(f"Overwriting existing sidecar: {existing_tiles_dir}")
+    elif output_format == "bif" and not settings.overwrite_existing:
+        from bif_format import find_bif_for_media
+
+        if find_bif_for_media(media_path, settings.tile_width):
+            _debug(settings, f"Skipping existing .bif for {os.path.basename(media_path)}")
             return True
-        _clear_sidecar_tiles(matching.tiles_dir)
-        _log(f"Overwriting existing sidecar: {matching.tiles_dir}")
-    elif _has_jpg_tiles(output_dir):
-        if not settings.overwrite_existing:
-            _debug(settings, f"Skipping existing sidecar: {output_dir}")
-            return True
-        _clear_sidecar_tiles(output_dir)
-        _log(f"Overwriting existing sidecar: {output_dir}")
 
     atomic_staging = False
     local_final = writable_os_path(final_output_dir)

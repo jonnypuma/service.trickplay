@@ -13,7 +13,7 @@ from collections.abc import Callable
 import xbmc
 import xbmcvfs
 
-from ffmpeg_tools import subprocess_hide_window_kwargs
+from ffmpeg_tools import close_process_pipes, subprocess_hide_window_kwargs
 from vfs_paths import vfs_is_file
 
 _NETWORK_URL_RE = re.compile(r"^(nfs|smb|smb2|smb3)://([^/]+)/(.+)$", re.IGNORECASE)
@@ -506,6 +506,7 @@ def _run_ffprobe_json_via_pipe(
         return None
     finally:
         feeder.join(timeout=1)
+        close_process_pipes(proc)
 
     if proc.returncode != 0:
         detail = (stderr or b"").decode("utf-8", errors="replace").strip()
@@ -659,6 +660,7 @@ def extract_frames_via_pipe(
         return False
     finally:
         feeder.join(timeout=1)
+        close_process_pipes(proc)
 
     if proc.returncode != 0:
         detail = (stderr or b"").decode("utf-8", errors="replace").strip()
@@ -753,6 +755,8 @@ def extract_frames_from_local_file(
         proc.kill()
         proc.communicate()
         return False
+    finally:
+        close_process_pipes(proc)
 
     if proc.returncode != 0:
         detail = (stderr or "").strip()

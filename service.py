@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import sys
 import threading
 import time
@@ -1124,6 +1125,7 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             self.generator.resume_after_playback()
             self.library_batch.maybe_flush(True)
             self.generator.maybe_idle_tick(True)
+            self.generator.maybe_auto_convert_bif_idle(True)
             self._next_poll_ms = self._adaptive_poll_ms()
             return
 
@@ -1281,13 +1283,40 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             notify_stale_or_missing_snippet()
         except Exception as exc:
             _log(f"Skin snippet startup check failed: {exc}", xbmc.LOGWARNING)
-        while not self.monitor.abortRequested():
-            self.poll_seek_state()
-            if self.monitor.waitForAbort(self._next_poll_ms / 1000.0):
-                break
+        try:
+            while not self.monitor.abortRequested():
+                self.poll_seek_state()
+                if self.monitor.waitForAbort(self._next_poll_ms / 1000.0):
+                    break
+        finally:
+            self.cleanup()
+            _log("Service stopped")
+
+    def cleanup(self) -> None:
+        """Stop workers and break cyclic SWIG references so Kodi exits cleanly."""
         self.reset_playback_state()
         self.generator.cancel()
-        _log("Service stopped")
+        if getattr(self, "player", None) is not None:
+            self.player.service = None
+            self.player = None
+        if getattr(self, "monitor", None) is not None:
+            self.monitor._on_settings_changed = None
+            self.monitor._library_batch = None
+            self.monitor = None
+
+
+def release_kodi_handles() -> None:
+    """Release module-level Kodi SWIG handles on service shutdown."""
+    global ADDON, HOME_WINDOW
+    try:
+        from preview_dialog import release_kodi_handles as _release_preview_handles
+
+        _release_preview_handles()
+    except ImportError:
+        pass
+    ADDON = None
+    HOME_WINDOW = None
+    gc.collect()
 
 
 class KodiPlayer(xbmc.Player):
@@ -1328,4 +1357,9 @@ class KodiPlayer(xbmc.Player):
 
 
 if __name__ == "__main__":
-    TrickplayService().run()
+    _service = TrickplayService()
+    try:
+        _service.run()
+    finally:
+        _service = None
+        release_kodi_handles()

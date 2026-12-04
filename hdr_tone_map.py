@@ -21,6 +21,7 @@ from temp_cleanup import DOVI_TEMP_ROOT
 from ffmpeg_media import _stream_to_pipe, resolve_ffmpeg_media_path
 from ffmpeg_tools import (
     _local_path,
+    close_process_pipes,
     default_dovi_tool_path,
     legacy_dovi_tool_paths,
     migrate_legacy_dovi_tool_if_needed,
@@ -1815,25 +1816,30 @@ def _dovi_profile_from_dovi_tool(
     os.close(rpu_fd)
     try:
         extract_cmd = [dovi_tool, "extract-rpu", "-", "-o", rpu_file]
-        ff_proc = subprocess.Popen(
-            _ffmpeg_demux_hevc_pipe_cmd(
-                ffmpeg, local_path, max_sec=_DOVI_RPU_EXTRACT_SEC
-            ),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            env=env, **subprocess_hide_window_kwargs(),
-        )
-        dt_proc = subprocess.Popen(
-            extract_cmd,
-            stdin=ff_proc.stdout,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            env=env, **subprocess_hide_window_kwargs(),
-        )
-        if ff_proc.stdout is not None:
-            ff_proc.stdout.close()
-        dt_proc.communicate(timeout=_DOVI_PROBE_TIMEOUT_SEC)
-        ff_proc.wait(timeout=5)
+        ff_proc = None
+        dt_proc = None
+        try:
+            ff_proc = subprocess.Popen(
+                _ffmpeg_demux_hevc_pipe_cmd(
+                    ffmpeg, local_path, max_sec=_DOVI_RPU_EXTRACT_SEC
+                ),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                env=env, **subprocess_hide_window_kwargs(),
+            )
+            dt_proc = subprocess.Popen(
+                extract_cmd,
+                stdin=ff_proc.stdout,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                env=env, **subprocess_hide_window_kwargs(),
+            )
+            if ff_proc.stdout is not None:
+                ff_proc.stdout.close()
+            dt_proc.communicate(timeout=_DOVI_PROBE_TIMEOUT_SEC)
+            ff_proc.wait(timeout=5)
+        finally:
+            close_process_pipes(dt_proc, ff_proc)
 
         if not os.path.isfile(rpu_file) or os.path.getsize(rpu_file) <= 0:
             if debug:
@@ -1923,6 +1929,8 @@ def _run_dovi_convert_mkv_to_hevc(
         return False, f"timed out after {int(timeout)}s"
     except (OSError, subprocess.SubprocessError) as exc:
         return False, str(exc)
+    finally:
+        close_process_pipes(dt_proc, ff_proc)
 
 
 def dovi_profile_needs_convert(profile: str | None) -> bool:
@@ -2156,11 +2164,13 @@ def _probe_hdr_via_dovi_tool(
             ffmpeg, local_path, max_sec=_DOVI_RPU_EXTRACT_SEC
         )
         extract_cmd = [dovi_tool, "extract-rpu", "-", "-o", rpu_file]
+        ff_proc = None
+        dt_proc = None
         try:
             ff_proc = subprocess.Popen(
                 ffmpeg_cmd,
                 stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
                 env=env, **subprocess_hide_window_kwargs(),
             )
             dt_proc = subprocess.Popen(
@@ -2177,6 +2187,8 @@ def _probe_hdr_via_dovi_tool(
         except (OSError, subprocess.SubprocessError, subprocess.TimeoutExpired) as exc:
             _log(f"HDR dovi_tool extract failed: {exc}", xbmc.LOGWARNING)
             return False, f"dovi_tool extract failed: {exc}"
+        finally:
+            close_process_pipes(dt_proc, ff_proc)
 
         if not os.path.isfile(rpu_file) or os.path.getsize(rpu_file) <= 0:
             if debug:
@@ -2248,6 +2260,7 @@ def _ffprobe_hdr_via_pipe_impl(
         return None
     finally:
         feeder.join(timeout=1)
+        close_process_pipes(proc)
 
     if proc.returncode != 0:
         detail = (stderr or b"").decode("utf-8", errors="replace").strip()

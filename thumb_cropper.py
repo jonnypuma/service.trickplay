@@ -101,7 +101,7 @@ _crop_ram_bytes = 0
 # Monotonic live preview JPEGs (capped to _LIVE_SLOT_COUNT files on disk) so
 # Kodi never reuses a cached texture path from an earlier scrub or video, while
 # the durable cache copy is written asynchronously.
-_LIVE_SLOT_COUNT = 6
+_LIVE_SLOT_COUNT = 12
 _live_seq = 0
 _live_session_tag = f"{int(time.time()) & 0xFFFF:04x}"
 _live_ring: deque[str] = deque()
@@ -203,13 +203,19 @@ def _read_file_bytes(path: str, max_bytes: int | None = None) -> bytes:
 
 
 def _write_file_bytes(path: str, payload: bytes) -> bool:
+    handle = None
     try:
         handle = xbmcvfs.File(path, "wb")
         handle.write(payload)
-        handle.close()
         return True
     except (OSError, RuntimeError, ValueError):
         return False
+    finally:
+        if handle is not None:
+            try:
+                handle.close()
+            except (OSError, RuntimeError, ValueError):
+                pass
 
 
 def _file_size(path: str) -> int:

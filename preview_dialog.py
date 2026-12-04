@@ -40,6 +40,8 @@ def _addon() -> xbmcaddon.Addon:
 
 PROP_PREFIX = "Trickplay."
 PROP_PREVIEW_IMAGE = "Trickplay.PreviewImage"
+PROP_PREVIEW_PREV_IMAGE = "Trickplay.PreviewPrevThumb"
+PROP_PREVIEW_NEXT_IMAGE = "Trickplay.PreviewNextThumb"
 PROP_PREVIEW_VISIBLE = "Trickplay.PreviewVisible"
 PROP_PREVIEW_TIME = "Trickplay.PreviewTime"
 PROP_PREVIEW_DELTA = "Trickplay.PreviewDelta"
@@ -66,6 +68,8 @@ DISPLAY_PROPERTIES = (
 
 PREVIEW_PROPERTIES = (
     PROP_PREVIEW_IMAGE,
+    PROP_PREVIEW_PREV_IMAGE,
+    PROP_PREVIEW_NEXT_IMAGE,
     PROP_PREVIEW_VISIBLE,
     PROP_PREVIEW_TIME,
     PROP_PREVIEW_DELTA,
@@ -218,6 +222,19 @@ def _thumb_texture_path(thumb_path: str) -> str:
     return thumb_path.replace("\\", "/")
 
 
+def _home_window() -> xbmcgui.Window:
+    global HOME_WINDOW
+    if HOME_WINDOW is None:
+        HOME_WINDOW = xbmcgui.Window(10000)
+    return HOME_WINDOW
+
+
+def release_kodi_handles() -> None:
+    """Drop module-level SWIG Window handles on service shutdown."""
+    global HOME_WINDOW
+    HOME_WINDOW = None
+
+
 def _seekbar_window_unconditional() -> xbmcgui.Window | None:
     try:
         return xbmcgui.Window(SEEKBAR_WINDOW_ID)
@@ -229,12 +246,13 @@ def _set_properties(updates: dict[str, str | None]) -> None:
     """Apply a batch of property updates with a single DialogSeekBar lookup."""
     if not updates:
         return
+    home = _home_window()
     seekbar = _seekbar_window_unconditional()
     for name, value in updates.items():
         if value:
-            HOME_WINDOW.setProperty(name, value)
+            home.setProperty(name, value)
         else:
-            HOME_WINDOW.clearProperty(name)
+            home.clearProperty(name)
         if seekbar is not None:
             try:
                 if value:
@@ -249,8 +267,13 @@ def _set_property(name: str, value: str) -> None:
     _set_properties({name: value})
 
 
-def _setting_bool(setting_id: str, default: bool) -> bool:
-    addon = _addon()
+def _setting_bool(
+    setting_id: str,
+    default: bool,
+    *,
+    addon: xbmcaddon.Addon | None = None,
+) -> bool:
+    addon = addon if addon is not None else _addon()
     try:
         return addon.getSettingBool(setting_id)
     except (RuntimeError, TypeError, ValueError):
@@ -260,12 +283,17 @@ def _setting_bool(setting_id: str, default: bool) -> bool:
         return raw.strip().lower() in ("true", "1", "yes", "on")
 
 
-def _show_timestamp_setting() -> bool:
-    return _setting_bool("show_timestamp", True)
+def _show_timestamp_setting(addon: xbmcaddon.Addon | None = None) -> bool:
+    return _setting_bool("show_timestamp", True, addon=addon)
 
 
-def _setting_int(setting_id: str, default: int) -> int:
-    addon = _addon()
+def _setting_int(
+    setting_id: str,
+    default: int,
+    *,
+    addon: xbmcaddon.Addon | None = None,
+) -> int:
+    addon = addon if addon is not None else _addon()
     try:
         return int(addon.getSettingInt(setting_id))
     except (TypeError, ValueError):
@@ -276,8 +304,8 @@ def _setting_int(setting_id: str, default: int) -> int:
             return default
 
 
-def preview_opacity_percent() -> int:
-    return max(0, min(_setting_int("preview_opacity", 100), 100))
+def preview_opacity_percent(addon: xbmcaddon.Addon | None = None) -> int:
+    return max(0, min(_setting_int("preview_opacity", 100, addon=addon), 100))
 
 
 def preview_color_diffuse(opacity_percent: int | None = None) -> str:
@@ -288,14 +316,15 @@ def preview_color_diffuse(opacity_percent: int | None = None) -> str:
 
 
 def _load_display_sync_settings() -> DisplaySyncSettings:
-    show_timestamp = _show_timestamp_setting()
+    addon = _addon()
+    show_timestamp = _show_timestamp_setting(addon=addon)
     return DisplaySyncSettings(
         show_timestamp=show_timestamp,
         color_diffuse=preview_color_diffuse(
-            opacity_percent=_setting_int("preview_opacity", 100)
+            opacity_percent=_setting_int("preview_opacity", 100, addon=addon)
         ),
-        show_seek_delta=_setting_bool("show_seek_delta", True),
-        show_chapter_name=_setting_bool("show_chapter_name", True),
+        show_seek_delta=_setting_bool("show_seek_delta", True, addon=addon),
+        show_chapter_name=_setting_bool("show_chapter_name", True, addon=addon),
     )
 
 
@@ -359,8 +388,9 @@ def _dialog_seekbar_visible() -> bool:
 
 
 def _collect_resync_snapshot() -> tuple[tuple[str, str], ...]:
+    home = _home_window()
     return tuple(
-        (prop, HOME_WINDOW.getProperty(prop) or "") for prop in _RESYNC_PROPERTIES
+        (prop, home.getProperty(prop) or "") for prop in _RESYNC_PROPERTIES
     )
 
 
@@ -439,6 +469,7 @@ class PreviewDialogController:
         self._shown_thumb_index = -1
         self._last_thumb_path: str | None = None
         self._last_lookup: TrickplayLookup | None = None
+        self._last_resolution: TrickplayResolution | None = None
         self._last_duration = 0
         self._last_player: xbmc.Player | None = None
         self._last_play_seconds: int | None = None
@@ -511,6 +542,7 @@ class PreviewDialogController:
         self._shown_thumb_index = -1
         self._last_thumb_path = None
         self._last_lookup = None
+        self._last_resolution = None
         self._last_duration = 0
         self._last_player = None
         self._last_play_seconds = None
@@ -623,6 +655,31 @@ class PreviewDialogController:
             self._placement_properties(lookup, duration_seconds, player, layout)
         )
 
+    def _ready_neighbor_texture(self, target_index: int) -> str | None:
+        res = self._last_resolution
+        if res is None or not res.is_usable or target_index < 0:
+            return None
+        if res.thumbnail_count > 0 and target_index >= res.thumbnail_count:
+            return None
+        if res.bif_path:
+            path = get_ready_thumb_path(
+                res.bif_path, target_index, 0, res.thumb_width, res.thumb_height
+            )
+            return _thumb_texture_path(path) if path else None
+        per_tile = res.thumbs_per_tile
+        if per_tile <= 0 or res.tile_width <= 0:
+            return None
+        tile_idx = target_index // per_tile
+        if tile_idx >= len(res.tile_paths):
+            return None
+        pos = target_index % per_tile
+        row = pos // res.tile_width
+        col = pos % res.tile_width
+        path = get_ready_thumb_path(
+            res.tile_paths[tile_idx], col, row, res.thumb_width, res.thumb_height
+        )
+        return _thumb_texture_path(path) if path else None
+
     def _publish_preview_state(
         self,
         lookup: TrickplayLookup,
@@ -688,6 +745,13 @@ class PreviewDialogController:
                 )
         elif not keep_existing_image:
             updates[PROP_PREVIEW_IMAGE] = None
+
+        updates[PROP_PREVIEW_PREV_IMAGE] = self._ready_neighbor_texture(
+            lookup.thumb_index - 1
+        )
+        updates[PROP_PREVIEW_NEXT_IMAGE] = self._ready_neighbor_texture(
+            lookup.thumb_index + 1
+        )
 
         _set_properties(updates)
         if not _seekbar_visible_last and _dialog_seekbar_visible():
@@ -756,6 +820,8 @@ class PreviewDialogController:
     ) -> None:
         if playing_file:
             self._last_playing_file = playing_file
+        if resolution is not None:
+            self._last_resolution = resolution
         fast_scrub = self._scrub_churn_active(lookup, seeking=eager)
         self._fast_scrub_active = fast_scrub
         self._last_scrub_at = time.monotonic()

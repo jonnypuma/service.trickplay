@@ -884,6 +884,29 @@ class HeadlessToolInstallTests(unittest.TestCase):
                 "/storage/.kodi/system/ffmpeg",
             )
 
+    def test_generator_worker_dedupes_unchanged_queue_snapshots(self) -> None:
+        import generator_worker
+
+        worker = generator_worker.GeneratorWorker()
+        with patch.object(generator_worker, "write_queue_snapshot") as mock_write:
+            worker._publish_status()
+            worker._publish_status()
+            mock_write.assert_called_once()
+
+    def test_close_process_pipes_closes_all_streams_safely(self) -> None:
+        import ffmpeg_tools
+
+        proc = MagicMock()
+        proc.stdin = MagicMock()
+        proc.stdout = MagicMock()
+        proc.stdout.close.side_effect = OSError("already closed")
+        proc.stderr = MagicMock()
+
+        ffmpeg_tools.close_process_pipes(None, proc)
+        proc.stdin.close.assert_called_once()
+        proc.stdout.close.assert_called_once()
+        proc.stderr.close.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

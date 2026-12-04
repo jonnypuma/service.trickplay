@@ -1194,3 +1194,19 @@ msgctxt "#32301"
 msgid "Both (.trickplay + .bif)"
 msgstr "Both (.trickplay + .bif)"
 
+msgctxt "#32302"
+msgid "Auto-convert .trickplay to .bif (idle / library update)"
+msgstr "Auto-convert .trickplay to .bif (idle / library update)"
+
+msgctxt "#32303"
+msgid "Clean orphaned .bif / .trickplay sidecars"
+msgstr "Clean orphaned .bif / .trickplay sidecars"
+
+msgctxt "#32304"
+msgid "Automatically convert existing .trickplay sprite folders to sibling .bif files during idle time or after library updates (requires Pillow; does not run ffmpeg)."
+msgstr "Automatically convert existing .trickplay sprite folders to sibling .bif files during idle time or after library updates (requires Pillow; does not run ffmpeg)."
+
+msgctxt "#32305"
+msgid "Scan a folder or library for orphaned .bif files and .trickplay folders whose matching video file no longer exists, preview them, and remove them."
+msgstr "Scan a folder or library for orphaned .bif files and .trickplay folders whose matching video file no longer exists, preview them, and remove them."
+

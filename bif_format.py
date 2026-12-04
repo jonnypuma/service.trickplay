@@ -442,3 +442,150 @@ def convert_trickplay_to_bif(
         return False, 0
     ok = write_bif_file(output_path, frames, resolution.interval_ms)
     return ok, (len(frames) if ok else 0)
+
+
+def convert_media_trickplay_to_bif(
+    media_path: str,
+    *,
+    preferred_width: int = 320,
+    interval_ms: int = 10000,
+    interval_preference: str = "preferred",
+    auto_tile_grid: bool = True,
+    manual_tile_grid: str = "10x10",
+    quality: int = 90,
+    should_cancel: Callable[[], bool] | None = None,
+) -> tuple[bool, int]:
+    """Convert an existing .trickplay sidecar for ``media_path`` to sibling .bif.
+
+    Returns ``(converted, frame_count)``. Skips (returns ``(False, 0)``) when a
+    matching .bif already exists or no usable .trickplay sidecar is present.
+    """
+    if not media_path or find_bif_for_media(media_path, preferred_width):
+        return False, 0
+
+    from trickplay_resolver import (
+        enrich_resolution,
+        select_resolution,
+        trickplay_root_for_media,
+    )
+    from vfs_paths import vfs_is_dir
+
+    for variant in path_variants(media_path):
+        tp_root = trickplay_root_for_media(variant)
+        if not vfs_is_dir(tp_root):
+            continue
+        res = select_resolution(
+            tp_root,
+            preferred_width,
+            preferred_interval_ms=interval_ms,
+            interval_preference=interval_preference,
+        )
+        if res is None:
+            continue
+        enriched = enrich_resolution(
+            res,
+            0,
+            res.interval_ms,
+            auto_tile_grid=auto_tile_grid,
+            manual_tile_grid=manual_tile_grid,
+            probe_last_tile=False,
+        )
+        if not enriched.is_usable:
+            continue
+        out_path = bif_output_path_for_media(variant, enriched.width)
+        return convert_trickplay_to_bif(
+            enriched,
+            out_path,
+            quality=quality,
+            should_cancel=should_cancel,
+        )
+    return False, 0
+
+
+def default_bif_convert_workers() -> int:
+    """Sensible worker count for parallel Pillow sprite -> .bif conversion."""
+    cpus = os.cpu_count() or 2
+    return max(1, min(4, cpus // 2 if cpus >= 4 else cpus))
+
+
+def convert_batch_trickplay_to_bif(
+    candidates: list[tuple[str, object, str]],
+    *,
+    max_workers: int | None = None,
+    quality: int = 90,
+    should_cancel: Callable[[], bool] | None = None,
+    on_progress: Callable[[int, int, str], None] | None = None,
+) -> tuple[int, int, bool]:
+    """Convert ``(media_path, resolution, out_path)`` items in parallel.
+
+    Returns ``(converted, failed, cancelled)``.
+    """
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    total = len(candidates)
+    if total == 0:
+        return 0, 0, False
+
+    workers = (
+        max(1, int(max_workers))
+        if max_workers is not None
+        else default_bif_convert_workers()
+    )
+    workers = min(workers, total)
+
+    converted = 0
+    failed = 0
+    cancelled = False
+
+    if workers <= 1:
+        for idx, (media, res, out_path) in enumerate(candidates):
+            if should_cancel and should_cancel():
+                cancelled = True
+                break
+            if on_progress:
+                on_progress(idx, total, os.path.basename(media))
+            ok, _count = convert_trickplay_to_bif(
+                res, out_path, quality=quality, should_cancel=should_cancel
+            )
+            if should_cancel and should_cancel():
+                cancelled = True
+                break
+            if ok:
+                converted += 1
+            else:
+                failed += 1
+        return converted, failed, cancelled
+
+    completed_count = 0
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        future_map = {
+            pool.submit(
+                convert_trickplay_to_bif,
+                res,
+                out_path,
+                quality=quality,
+                should_cancel=should_cancel,
+            ): media
+            for media, res, out_path in candidates
+        }
+        for future in as_completed(future_map):
+            media = future_map[future]
+            if should_cancel and should_cancel():
+                cancelled = True
+                for pending in future_map:
+                    pending.cancel()
+                break
+            try:
+                ok, _count = future.result()
+            except Exception as exc:
+                _log(f"BIF convert error for {media}: {exc}", xbmc.LOGWARNING)
+                ok = False
+            completed_count += 1
+            if ok:
+                converted += 1
+            else:
+                failed += 1
+            if on_progress:
+                on_progress(completed_count, total, os.path.basename(media))
+
+    return converted, failed, cancelled

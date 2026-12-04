@@ -364,15 +364,79 @@ def _load_completed_with_progress(folder: str, settings: GeneratorSettings) -> s
     return result if isinstance(result, set) else set()
 
 
-def run_batch_dialog() -> None:
+def _run_batch_silent(target_path: str = "") -> None:
+    """Headless/unattended batch generation with zero GUI prompts."""
+    settings = read_generator_settings()
+    if not settings.enabled:
+        _log("Silent batch aborted: generator is disabled in settings", xbmc.LOGWARNING)
+        return
+    folder = (target_path or settings.library_path or "").strip()
+    if not folder or not xbmcvfs.exists(folder):
+        _log(
+            f"Silent batch aborted: library folder missing or not found ({folder!r})",
+            xbmc.LOGWARNING,
+        )
+        return
+
+    monitor = xbmc.Monitor()
+    plan = collect_generation_candidates(
+        folder,
+        settings,
+        should_cancel=monitor.abortRequested,
+    )
+    candidates = plan.candidates
+    if not candidates:
+        _log(f"Silent batch: nothing to generate under {folder} (skipped={plan.skipped})")
+        return
+
+    _log(
+        f"Silent batch starting: {len(candidates)} candidate(s) under {folder} "
+        f"(skipped={plan.skipped})"
+    )
+    succeeded = 0
+    failed = 0
+    for idx, media_path in enumerate(candidates, start=1):
+        if monitor.abortRequested():
+            _log("Silent batch cancelled by Kodi abort")
+            break
+        result = generate_trickplay_for_media(
+            media_path,
+            settings,
+            should_cancel=monitor.abortRequested,
+        )
+        if result:
+            succeeded += 1
+            mark_completed(folder, settings, media_path)
+        else:
+            failed += 1
+            if settings.stop_on_failure:
+                _log("Silent batch stopped on first failure", xbmc.LOGWARNING)
+                break
+        if idx % 10 == 0:
+            _log(
+                f"Silent batch progress: {idx}/{len(candidates)} "
+                f"(ok={succeeded}, failed={failed})"
+            )
+
+    _log(
+        f"Silent batch finished under {folder}: "
+        f"succeeded={succeeded} failed={failed} total={len(candidates)}"
+    )
+
+
+def run_batch_dialog(*, silent: bool = False, target_path: str = "") -> None:
     try:
+        if silent:
+            _run_batch_silent(target_path=target_path)
+            return
         _run_batch_dialog()
     except Exception as exc:
         _log(f"Batch dialog failed: {exc}", xbmc.LOGERROR)
-        xbmcgui.Dialog().ok(
-            _ADDON.getLocalizedString(32063),
-            str(exc),
-        )
+        if not silent:
+            xbmcgui.Dialog().ok(
+                _ADDON.getLocalizedString(32063),
+                str(exc),
+            )
 
 
 def _run_batch_dialog() -> None:

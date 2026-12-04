@@ -8,7 +8,8 @@ from typing import TypeVar
 
 T = TypeVar("T")
 
-CACHE_TTL_SEC = 2.0
+# onSettingsChanged() invalidates immediately; this TTL is only a safety fallback.
+CACHE_TTL_SEC = 60.0
 _cache: dict[str, tuple[object, float]] = {}
 
 

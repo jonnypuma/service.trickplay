@@ -49,6 +49,13 @@ class GeneratorWorker:
         self._idle_candidates: list[str] = []
         self._state = GeneratorState.IDLE
         self._last_error = ""
+        self._last_published_snapshot: GeneratorQueueSnapshot | None = None
+        self._bif_queue: deque[str] = deque()
+        self._bif_queued: set[str] = set()
+        self._bif_thread: threading.Thread | None = None
+        self._last_bif_idle_scan_at = 0.0
+        self._bif_idle_candidates: list[str] = []
+        self._bif_idle_cursor = 0
 
     @property
     def busy(self) -> bool:
@@ -90,8 +97,12 @@ class GeneratorWorker:
             )
 
     def _publish_status(self) -> None:
+        snap = self.snapshot()
+        if snap == self._last_published_snapshot:
+            return
         try:
-            write_queue_snapshot(self.snapshot())
+            write_queue_snapshot(snap)
+            self._last_published_snapshot = snap
         except (OSError, TypeError, ValueError) as exc:
             _log(f"Could not write generator queue snapshot: {exc}", xbmc.LOGWARNING)
 
@@ -108,9 +119,12 @@ class GeneratorWorker:
             if self._current_path:
                 self._state = GeneratorState.RUNNING
             has_queue = bool(self._queue)
+            has_bif_queue = bool(self._bif_queue)
         self._publish_status()
         if has_queue:
             self._ensure_worker()
+        if has_bif_queue:
+            self._ensure_bif_worker()
 
     def cancel(self) -> None:
         with self._lock:
@@ -120,6 +134,10 @@ class GeneratorWorker:
             self._queued.clear()
             self._idle_candidates.clear()
             self._idle_scan_cursor = 0
+            self._bif_queue.clear()
+            self._bif_queued.clear()
+            self._bif_idle_candidates.clear()
+            self._bif_idle_cursor = 0
         self._publish_status()
 
     def enqueue_paths(self, paths: list[str]) -> int:
@@ -162,6 +180,110 @@ class GeneratorWorker:
         path = self._idle_candidates[self._idle_scan_cursor]
         self._idle_scan_cursor += 1
         self.enqueue_paths([path])
+
+    def enqueue_bif_conversions(self, paths: list[str]) -> int:
+        """Queue paths for lightweight .trickplay -> .bif auto-conversion (no ffmpeg)."""
+        added = 0
+        with self._lock:
+            for path in paths:
+                if not path or path in self._bif_queued:
+                    continue
+                self._bif_queue.append(path)
+                self._bif_queued.add(path)
+                added += 1
+            self._stop = False
+        if added:
+            self._ensure_bif_worker()
+        return added
+
+    def maybe_auto_convert_bif_idle(self, playback_idle: bool) -> None:
+        """Periodically convert existing .trickplay sidecars to .bif while idle."""
+        settings = read_generator_settings()
+        if not getattr(settings, "auto_convert_bif", False) or not playback_idle:
+            return
+        root = (settings.library_path or "").strip()
+        if not root:
+            return
+        with self._lock:
+            bif_busy = (
+                self._bif_thread is not None and self._bif_thread.is_alive()
+            ) or bool(self._bif_queue)
+        if self.busy or bif_busy:
+            return
+
+        now = time.monotonic()
+        if not self._bif_idle_candidates or self._bif_idle_cursor >= len(
+            self._bif_idle_candidates
+        ):
+            if now - self._last_bif_idle_scan_at < 300.0:
+                return
+            self._last_bif_idle_scan_at = now
+            try:
+                from bif_format import find_bif_for_media
+                from trickplay_generator import iter_library_videos
+                from trickplay_resolver import trickplay_root_for_media
+                from vfs_paths import path_variants, vfs_is_dir
+
+                videos = iter_library_videos(root, should_cancel=self._should_cancel)
+                pending: list[str] = []
+                for media in videos:
+                    if find_bif_for_media(media, settings.tile_width):
+                        continue
+                    if any(
+                        vfs_is_dir(trickplay_root_for_media(v))
+                        for v in path_variants(media)
+                    ):
+                        pending.append(media)
+                self._bif_idle_candidates = pending
+                self._bif_idle_cursor = 0
+            except Exception as exc:
+                _log(f"Auto .bif idle scan failed: {exc}", xbmc.LOGWARNING)
+                return
+
+        if not self._bif_idle_candidates:
+            return
+        path = self._bif_idle_candidates[self._bif_idle_cursor]
+        self._bif_idle_cursor += 1
+        self.enqueue_bif_conversions([path])
+
+    def _ensure_bif_worker(self) -> None:
+        with self._lock:
+            if self._bif_thread is not None and self._bif_thread.is_alive():
+                return
+            self._stop = False
+            self._bif_thread = threading.Thread(
+                target=self._run_bif_conversions,
+                daemon=True,
+                name="trickplay-bif-convert",
+            )
+            self._bif_thread.start()
+
+    def _run_bif_conversions(self) -> None:
+        from bif_format import convert_media_trickplay_to_bif
+        from generator_settings import read_runtime_settings
+
+        while True:
+            with self._lock:
+                if self._stop or self._paused or not self._bif_queue:
+                    return
+                path = self._bif_queue.popleft()
+                self._bif_queued.discard(path)
+
+            runtime = read_runtime_settings()
+            try:
+                ok, count = convert_media_trickplay_to_bif(
+                    path,
+                    preferred_width=runtime.preferred_width,
+                    interval_ms=runtime.interval_ms,
+                    interval_preference=runtime.interval_preference,
+                    auto_tile_grid=runtime.auto_tile_grid,
+                    manual_tile_grid=runtime.manual_tile_grid,
+                    should_cancel=self._should_cancel,
+                )
+                if ok:
+                    _log(f"Auto-converted .trickplay -> .bif ({count} frame(s)): {path}")
+            except Exception as exc:
+                _log(f"Auto .bif convert error for {path}: {exc}", xbmc.LOGWARNING)
 
     def _refresh_idle_candidates(self, settings: GeneratorSettings) -> None:
         root = settings.library_path

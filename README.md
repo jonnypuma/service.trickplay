@@ -165,6 +165,8 @@ Prefetch pre-crops neighbouring cells in the background. **During playback** (de
 |---|---|
 | `Trickplay.PreviewVisible` | `true` when the skin should show the preview |
 | `Trickplay.PreviewImage` | Path to a cropped preview JPEG for the active cell |
+| `Trickplay.PreviewPrevThumb` | Path to the previous frame's JPEG when ready (for 3-up filmstrip skins) |
+| `Trickplay.PreviewNextThumb` | Path to the next frame's JPEG when ready (for 3-up filmstrip skins) |
 | `Trickplay.PreviewTime` | Target position (formatted timestamp, optionally with seek delta and chapter name) |
 | `Trickplay.PreviewDelta` | Seek offset relative to playhead (e.g. `+1:30`, `-0:45`) |
 | `Trickplay.PreviewChapter` | Current chapter name when available |
@@ -226,7 +228,12 @@ and reports malformed names, unsupported grids, and invalid intervals separately
 ### Tools & Skin (Settings → Tools & Skin)
 
 - Setup wizard, addon status, diagnostic report, skin calibration, Pillow/ffmpeg installers, and skin snippet install/restore actions
+- **Convert .trickplay to .bif** — converts existing `.trickplay` sprite folders into sibling `.bif` archives using parallel workers while keeping `.trickplay` folders intact
+- **Auto-convert .trickplay to .bif (idle / library update)** — automatically keeps sibling `.bif` files synced for new `.trickplay` folders during idle time or after library updates (requires Pillow; does not run `ffmpeg`)
+- **Clean orphaned .bif / .trickplay sidecars** — scans a folder or library for stale `.bif` files and `.trickplay` folders whose matching video file no longer exists, previews them, and deletes them on confirmation
 - **Auto-reapply skin snippet on skin updates** — automatically re-install the Trickplay overlay and reload the skin when a supported active skin updates or loses its overlay (default off)
+- **Headless / non-interactive triggers (`silent`)** — pass `silent` (or `headless` / `unattended`) plus optional `path=<folder>` via `RunScript` / JSON-RPC to run without GUI prompts, e.g. `RunScript(service.trickplay,convert_bif,silent)`, `RunScript(service.trickplay,cleanup_orphans,silent)`, `RunScript(service.trickplay,install_tools,silent)`, or `RunScript(service.trickplay,batch,silent,path=/media/TV)`
+- **Packaging** — build a cross-platform Kodi ZIP (POSIX `/` paths, `0644` permissions) via `python scripts/build_zip.py`
 
 ### Prefetch (Settings → Prefetch)
 

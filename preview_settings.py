@@ -75,8 +75,13 @@ def _addon() -> xbmcaddon.Addon | None:
         return None
 
 
-def _setting_bool(setting_id: str, default: bool) -> bool:
-    addon = _addon()
+def _setting_bool(
+    setting_id: str,
+    default: bool,
+    *,
+    addon: xbmcaddon.Addon | None = None,
+) -> bool:
+    addon = addon if addon is not None else _addon()
     if addon is None:
         return default
     try:
@@ -92,8 +97,13 @@ def _setting_bool(setting_id: str, default: bool) -> bool:
         return default
 
 
-def _setting_int(setting_id: str, default: int) -> int:
-    addon = _addon()
+def _setting_int(
+    setting_id: str,
+    default: int,
+    *,
+    addon: xbmcaddon.Addon | None = None,
+) -> int:
+    addon = addon if addon is not None else _addon()
     if addon is None:
         return default
     try:
@@ -108,12 +118,15 @@ def _setting_int(setting_id: str, default: int) -> int:
 
 
 def _load_preview_adjustment_settings() -> PreviewAdjustmentSettings:
+    addon = _addon()
     base = PreviewAdjustmentSettings(
-        scale_percent=max(min(_setting_int("preview_scale_percent", 100), 200), 50),
-        offset_x=max(min(_setting_int("preview_offset_x", 0), 200), -200),
-        offset_y=max(min(_setting_int("preview_offset_y", 0), 200), -200),
+        scale_percent=max(
+            min(_setting_int("preview_scale_percent", 100, addon=addon), 200), 50
+        ),
+        offset_x=max(min(_setting_int("preview_offset_x", 0, addon=addon), 200), -200),
+        offset_y=max(min(_setting_int("preview_offset_y", 0, addon=addon), 200), -200),
         show_during_play_controls=_setting_bool(
-            "preview_show_during_play_controls", True
+            "preview_show_during_play_controls", True, addon=addon
         ),
     )
     override = _read_skin_overrides().get(current_skin_id() or "")

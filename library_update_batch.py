@@ -106,6 +106,7 @@ def _filter_generation_candidates(
                 settings.grid,
                 settings.interval_ms,
                 debug=settings.debug,
+                output_format=getattr(settings, "output_format", "trickplay"),
             )
         ):
             skipped_existing += 1
@@ -133,7 +134,9 @@ class LibraryUpdateBatch:
 
     def on_notification(self, sender: str, method: str, data: str) -> None:
         settings = read_generator_settings()
-        if not settings.enabled or not settings.on_library_update:
+        gen_active = settings.enabled and settings.on_library_update
+        bif_active = bool(getattr(settings, "auto_convert_bif", False))
+        if not gen_active and not bif_active:
             return
 
         if method == "VideoLibrary.OnScanStarted":
@@ -204,10 +207,12 @@ class LibraryUpdateBatch:
 
     def _try_flush(self, playback_idle: bool | None) -> None:
         settings = read_generator_settings()
-        if not settings.enabled or not settings.on_library_update:
+        gen_active = settings.enabled and settings.on_library_update
+        bif_active = bool(getattr(settings, "auto_convert_bif", False))
+        if not gen_active and not bif_active:
             return
 
-        if settings.on_library_update_while_idle:
+        if settings.on_library_update_while_idle or (bif_active and not gen_active):
             if playback_idle is False:
                 self._awaiting_playback_idle = True
                 return
@@ -227,14 +232,28 @@ class LibraryUpdateBatch:
             self._pending.clear()
             self._awaiting_playback_idle = False
 
-        candidates = _filter_generation_candidates(paths, settings)
-        if not candidates:
-            if settings.debug:
-                _log("Library update batch: no new videos need trickplay generation")
-            return
+        if gen_active:
+            candidates = _filter_generation_candidates(paths, settings)
+            if not candidates:
+                if settings.debug:
+                    _log("Library update batch: no new videos need trickplay generation")
+            else:
+                added = self._worker.enqueue_paths(candidates)
+                if added:
+                    _log(
+                        f"Library update: enqueued {added} new video(s) for trickplay generation"
+                    )
 
-        added = self._worker.enqueue_paths(candidates)
-        if added:
-            _log(
-                f"Library update: enqueued {added} new video(s) for trickplay generation"
-            )
+        if bif_active:
+            scoped = [
+                resolve_media_path(p) or p
+                for p in paths
+                if not settings.library_path
+                or _path_under_library_root(resolve_media_path(p) or p, settings.library_path)
+            ]
+            if scoped:
+                converted_queued = self._worker.enqueue_bif_conversions(scoped)
+                if converted_queued:
+                    _log(
+                        f"Library update: enqueued {converted_queued} video(s) for .bif auto-conversion"
+                    )

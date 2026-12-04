@@ -6,6 +6,70 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 
+## [9.6.0] - 2026-12-04
+
+### Added
+
+- **Orphan sidecar cleanup tool (`orphan_cleanup.py`)** — added
+  **Tools & Skin → Clean orphaned .bif / .trickplay sidecars** (with dry-run
+  preview before deletion) to remove stale `.bif` files and `.trickplay`
+  folders whose matching video stem no longer exists after media upgrades or
+  renames.
+- **Parallel `.bif` batch conversion** — `Convert .trickplay to .bif` now uses
+  a multi-threaded worker pool (`convert_batch_trickplay_to_bif`, up to 4
+  workers) for faster library-wide conversions.
+- **Auto-convert `.trickplay` → `.bif` on idle & library updates** — added
+  **Tools & Skin → Auto-convert .trickplay to .bif (idle / library update)**
+  to keep sibling `.bif` archives synced alongside Jellyfin `.trickplay`
+  folders automatically without running `ffmpeg`.
+- **Headless / non-interactive script triggers (`silent`)** — `convert_bif`,
+  `cleanup_orphans`, `batch`, `install_pillow`, `install_generator_tools`, and
+  `install_tools` now accept `silent` (or `headless` / `unattended`) plus
+  optional `path=<folder>` for unattended JSON-RPC / cron runs on Kodi
+  headless containers.
+- **3-up filmstrip neighbor preview properties** — exposes
+  `Trickplay.PreviewPrevThumb` and `Trickplay.PreviewNextThumb` alongside
+  `Trickplay.PreviewThumb` (zero-latency from warm `.bif` or cached crops)
+  for skins that want multi-frame scrub strips, and expands the live preview
+  ring buffer to 12 slots.
+- **Repeatable universal ZIP packager & CI** — added `scripts/build_zip.py`
+  (POSIX `/` paths, `0644` permissions, integrity checks) and
+  `.github/workflows/test.yml` running XML/PO validation, `pytest`, and ZIP
+  verification.
+
+### Changed
+
+- **Eliminated idle `settings.xml` churn** — `generator_settings.py`,
+  `preview_settings.py`, `prefetch_settings.py`, and `preview_dialog.py` now
+  reuse a single `xbmcaddon.Addon()` instance per settings reload, and
+  `settings_cache.py` raises its fallback TTL from `2s` to `60s` (relying on
+  `onSettingsChanged()` for immediate invalidation).
+- **Fast-path `.trickplay` → `.bif` in generator** — when `Generator output
+  format` is `bif` or `both` and a matching `.trickplay` folder already exists,
+  `_generate_trickplay_for_media()` converts the existing sprites directly into
+  `.bif` without re-running `ffmpeg`.
+
+### Fixed
+
+- **Clean Kodi SWIG shutdown** — `TrickplayService.cleanup()` and
+  `release_kodi_handles()` break cyclic `Player` / `Monitor` references and
+  drop module-level `Addon` / `Window` handles on exit, eliminating Kodi's
+  `CPythonInvoker ... left several classes in memory` warning.
+- **`LibraryUpdateBatch` respects `output_format`** — passes
+  `settings.output_format` to `has_generated_sidecar()` so library updates
+  don't skip videos missing `.bif` when set to `bif` or `both`.
+
+## [9.5.6] - 2026-12-03
+
+### Fixed
+
+- **Prevented file descriptor leaks (`[Errno 24] Too many open files`) on
+  long-running headless Kodi** — closed unread `ff_proc.stderr` pipes and
+  ensured `finally: close_process_pipes(...)` on all piped `ffmpeg` / `ffprobe` /
+  `dovi_tool` subprocesses and `xbmcvfs.File` writes, and deduplicated
+  `GeneratorWorker._publish_status()` so idle poll ticks no longer rewrite
+  `.generator-queue-*.tmp` snapshots when nothing changed.
+
 ## [9.5.5] - 2026-11-22
 
 ### Fixed

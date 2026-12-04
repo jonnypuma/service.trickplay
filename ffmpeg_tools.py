@@ -24,6 +24,19 @@ def subprocess_hide_window_kwargs() -> dict[str, int]:
     return {}
 
 
+def close_process_pipes(*procs: subprocess.Popen | None) -> None:
+    """Close any remaining stdin/stdout/stderr pipes on finished or killed processes."""
+    for proc in procs:
+        if proc is None:
+            continue
+        for stream in (proc.stdin, proc.stdout, proc.stderr):
+            if stream is not None:
+                try:
+                    stream.close()
+                except OSError:
+                    pass
+
+
 # Default install location documented in README (CoreELEC / LibreELEC).
 DEFAULT_GENERATOR_FFMPEG_ROOTS = (
     "/storage/.kodi/system/ffmpeg",

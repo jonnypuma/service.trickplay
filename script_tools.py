@@ -45,8 +45,54 @@ def _install_tools_strings(settings: GeneratorSettings) -> dict[str, str]:
         "already_installed": _ADDON.getLocalizedString(32129),
     }
 
-def run_install_pillow_dialog() -> None:
-    _log("run_install_pillow_dialog started")
+def _install_pillow_silent() -> bool:
+    from pillow_installer import install_pillow, invalidate_pillow_cache
+
+    if not should_offer_pillow_download():
+        _log("Silent Pillow install: already available")
+        return True
+    ok, detail = install_pillow()
+    invalidate_pillow_cache()
+    _log(
+        f"Silent Pillow install {'succeeded' if ok else 'failed'}: {detail}",
+        xbmc.LOGINFO if ok else xbmc.LOGWARNING,
+    )
+    return ok
+
+
+def _install_generator_tools_silent(settings: GeneratorSettings) -> bool:
+    from hdr_ffmpeg_installer import install_dovi_tool, install_hdr_ffmpeg
+    from thumb_cropper import invalidate_playback_ffmpeg_cache
+
+    if not generator_install_tools_needed(
+        hdr_tone_map_enabled=settings.hdr_tone_map,
+        hdr_dovi_tool_fallback_enabled=settings.hdr_dovi_tool_fallback,
+        custom_ffmpeg_path=settings.ffmpeg_path,
+    ):
+        _log("Silent generator tools install: already available")
+        return True
+
+    ok_ff, detail_ff = install_hdr_ffmpeg()
+    _log(
+        f"Silent ffmpeg install {'succeeded' if ok_ff else 'failed'}: {detail_ff}",
+        xbmc.LOGINFO if ok_ff else xbmc.LOGWARNING,
+    )
+    ok_dovi = True
+    if settings.hdr_tone_map and settings.hdr_dovi_tool_fallback:
+        ok_dovi, detail_dovi = install_dovi_tool()
+        _log(
+            f"Silent dovi_tool install {'succeeded' if ok_dovi else 'failed'}: {detail_dovi}",
+            xbmc.LOGINFO if ok_dovi else xbmc.LOGWARNING,
+        )
+    invalidate_playback_ffmpeg_cache()
+    return ok_ff and ok_dovi
+
+
+def run_install_pillow_dialog(*, silent: bool = False) -> None:
+    _log(f"run_install_pillow_dialog started (silent={silent})")
+    if silent:
+        _install_pillow_silent()
+        return
     strings = _install_tools_strings(read_generator_settings())
     if not should_offer_pillow_download():
         xbmcgui.Dialog().notification(
@@ -73,9 +119,13 @@ def run_install_pillow_dialog() -> None:
     except ImportError:
         pass
 
-def run_install_generator_tools_dialog() -> None:
-    _log("run_install_generator_tools_dialog started")
+
+def run_install_generator_tools_dialog(*, silent: bool = False) -> None:
+    _log(f"run_install_generator_tools_dialog started (silent={silent})")
     settings = read_generator_settings()
+    if silent:
+        _install_generator_tools_silent(settings)
+        return
     strings = _install_tools_strings(settings)
     if not generator_install_tools_needed(
         hdr_tone_map_enabled=settings.hdr_tone_map,
@@ -122,14 +172,24 @@ def run_install_generator_tools_dialog() -> None:
     except ImportError:
         pass
 
-def run_install_tools_dialog(*, from_playback_prompt: bool = False) -> None:
+
+def run_install_tools_dialog(
+    *,
+    from_playback_prompt: bool = False,
+    silent: bool = False,
+) -> None:
     _log(
         "run_install_tools_dialog started "
-        f"(from_playback_prompt={from_playback_prompt})"
+        f"(from_playback_prompt={from_playback_prompt}, silent={silent})"
     )
     settings = read_generator_settings()
-    strings = _install_tools_strings(settings)
     include_generator = settings.enabled or settings.hdr_tone_map
+    if silent:
+        _install_pillow_silent()
+        if include_generator:
+            _install_generator_tools_silent(settings)
+        return
+    strings = _install_tools_strings(settings)
     if not install_tools_needed(
         hdr_tone_map_enabled=settings.hdr_tone_map,
         hdr_dovi_tool_fallback_enabled=settings.hdr_dovi_tool_fallback,
@@ -199,13 +259,17 @@ def run_install_tools_dialog(*, from_playback_prompt: bool = False) -> None:
         pass
 
 
-def run_convert_bif_dialog() -> None:
-    """Convert existing .trickplay folders under Library folder to .bif (keeps .trickplay)."""
+def run_convert_bif_dialog(
+    *,
+    silent: bool = False,
+    target_path: str = "",
+) -> None:
+    """Convert existing .trickplay folders to .bif in parallel (keeps .trickplay)."""
     import os
     import xbmcvfs
     from bif_format import (
         bif_output_path_for_media,
-        convert_trickplay_to_bif,
+        convert_batch_trickplay_to_bif,
         find_bif_for_media,
     )
     from generator_settings import read_generator_settings, read_runtime_settings
@@ -221,6 +285,9 @@ def run_convert_bif_dialog() -> None:
 
     title = _ADDON.getLocalizedString(32295) or "Convert .trickplay to .bif"
     if not ensure_pillow_loaded():
+        if silent:
+            _log("Silent convert_bif aborted: Pillow is not available", xbmc.LOGWARNING)
+            return
         xbmcgui.Dialog().ok(
             title,
             "Pillow is required to crop sprite tiles into .bif files. "
@@ -229,73 +296,92 @@ def run_convert_bif_dialog() -> None:
         return
 
     gen_settings = read_generator_settings()
-    library_path = (gen_settings.library_path or "").strip()
-
-    options = [
-        "Pick a movie or TV show folder",
-        "Pick a single video file",
-    ]
-    if library_path and xbmcvfs.exists(library_path):
-        options.append(f"Entire library folder ({library_path})")
-    else:
-        options.append("Entire library folder (browse...)")
-
-    choice = xbmcgui.Dialog().select(title, options)
-    if choice < 0:
-        return
+    library_path = (target_path or gen_settings.library_path or "").strip()
 
     media_files: list[str] = []
     scan_target = ""
-    if choice == 0:
-        chosen_dir = browse_library_folder(
-            "Select movie or TV show folder",
-            current=library_path,
-        )
-        if not chosen_dir:
-            return
-        scan_target = chosen_dir
-    elif choice == 1:
-        chosen_file = xbmcgui.Dialog().browse(
-            1,
-            "Select video file",
-            "",
-            "",
-            False,
-            False,
-            library_path or "",
-        )
-        if not chosen_file:
-            return
-        media_files = [str(chosen_file)]
-        scan_target = str(chosen_file)
-    else:
+
+    if silent:
         if not library_path or not xbmcvfs.exists(library_path):
-            chosen_dir = browse_library_folder(title, current=library_path)
+            _log(
+                f"Silent convert_bif aborted: target path missing or not found ({library_path!r})",
+                xbmc.LOGWARNING,
+            )
+            return
+        scan_target = library_path
+    else:
+        options = [
+            "Pick a movie or TV show folder",
+            "Pick a single video file",
+        ]
+        if library_path and xbmcvfs.exists(library_path):
+            options.append(f"Entire library folder ({library_path})")
+        else:
+            options.append("Entire library folder (browse...)")
+
+        choice = xbmcgui.Dialog().select(title, options)
+        if choice < 0:
+            return
+
+        if choice == 0:
+            chosen_dir = browse_library_folder(
+                "Select movie or TV show folder",
+                current=library_path,
+            )
             if not chosen_dir:
                 return
-            library_path = chosen_dir
-        scan_target = library_path
+            scan_target = chosen_dir
+        elif choice == 1:
+            chosen_file = xbmcgui.Dialog().browse(
+                1,
+                "Select video file",
+                "",
+                "",
+                False,
+                False,
+                library_path or "",
+            )
+            if not chosen_file:
+                return
+            media_files = [str(chosen_file)]
+            scan_target = str(chosen_file)
+        else:
+            if not library_path or not xbmcvfs.exists(library_path):
+                chosen_dir = browse_library_folder(title, current=library_path)
+                if not chosen_dir:
+                    return
+                library_path = chosen_dir
+            scan_target = library_path
 
     runtime = read_runtime_settings()
-    progress = xbmcgui.DialogProgress()
-    progress.create(title, f"Scanning {scan_target}...")
+    progress = None if silent else xbmcgui.DialogProgress()
+    if progress is not None:
+        progress.create(title, f"Scanning {scan_target}...")
+
+    def _is_cancelled() -> bool:
+        return bool(progress is not None and progress.iscanceled())
+
     if not media_files:
         try:
             media_files = iter_library_videos(
                 scan_target,
-                should_cancel=progress.iscanceled,
+                should_cancel=_is_cancelled,
             )
         except Exception as exc:
-            progress.close()
-            xbmcgui.Dialog().ok(title, f"Library scan failed: {exc}")
+            if progress is not None:
+                progress.close()
+                xbmcgui.Dialog().ok(title, f"Library scan failed: {exc}")
+            else:
+                _log(f"Silent convert_bif scan failed: {exc}", xbmc.LOGERROR)
             return
 
     candidates: list[tuple[str, object, str]] = []
     for idx, media in enumerate(media_files):
-        if progress.iscanceled():
-            progress.close()
+        if _is_cancelled():
+            if progress is not None:
+                progress.close()
             return
-        if idx % 20 == 0:
+        if progress is not None and idx % 20 == 0:
             progress.update(
                 int(idx * 100 / max(len(media_files), 1)),
                 f"Checking sidecars ({idx}/{len(media_files)})...",
@@ -328,43 +414,173 @@ def run_convert_bif_dialog() -> None:
                 break
 
     if not candidates:
-        progress.close()
-        xbmcgui.Dialog().ok(
-            title,
-            "No unconverted .trickplay sidecars found under the library folder.",
-        )
+        if progress is not None:
+            progress.close()
+            xbmcgui.Dialog().ok(
+                title,
+                "No unconverted .trickplay sidecars found under the selected folder.",
+            )
+        else:
+            _log(f"Silent convert_bif: no unconverted .trickplay sidecars under {scan_target}")
         return
 
-    converted = 0
-    failed = 0
-    cancelled = False
-    for idx, (media, res, out_path) in enumerate(candidates):
-        if progress.iscanceled():
-            cancelled = True
-            break
-        name = os.path.basename(media)
-        progress.update(
-            int(idx * 100 / len(candidates)),
-            f"Converting ({idx + 1}/{len(candidates)}): {name}",
-        )
-        ok, _count = convert_trickplay_to_bif(
-            res,
-            out_path,
-            should_cancel=progress.iscanceled,
-        )
-        if progress.iscanceled():
-            cancelled = True
-            break
-        if ok:
-            converted += 1
-        else:
-            failed += 1
+    def _on_progress(done: int, total: int, name: str) -> None:
+        if progress is not None:
+            progress.update(
+                int(done * 100 / max(total, 1)),
+                f"Converting ({done}/{total}): {name}",
+            )
 
-    progress.close()
-    status = "Cancelled. " if cancelled else ""
-    xbmcgui.Dialog().ok(
-        title,
-        f"{status}Converted {converted} file(s) to .bif ({failed} failed).\n"
-        "Original .trickplay folders were kept intact.",
+    converted, failed, cancelled = convert_batch_trickplay_to_bif(
+        candidates,
+        should_cancel=_is_cancelled,
+        on_progress=_on_progress,
     )
+
+    if progress is not None:
+        progress.close()
+        status = "Cancelled. " if cancelled else ""
+        xbmcgui.Dialog().ok(
+            title,
+            f"{status}Converted {converted} file(s) to .bif ({failed} failed).\n"
+            "Original .trickplay folders were kept intact.",
+        )
+    else:
+        _log(
+            f"Silent convert_bif complete: converted={converted} failed={failed} "
+            f"cancelled={cancelled} target={scan_target}"
+        )
+
+
+def run_cleanup_orphans_dialog(
+    *,
+    silent: bool = False,
+    target_path: str = "",
+) -> None:
+    """Scan and remove orphaned .bif files and .trickplay folders without a matching video."""
+    import os
+    import xbmcvfs
+    from generator_settings import read_generator_settings
+    from library_path_browse import browse_library_folder
+    from orphan_cleanup import delete_orphaned_sidecars, scan_orphaned_sidecars
+
+    title = _ADDON.getLocalizedString(32303) or "Clean orphaned sidecars"
+    gen_settings = read_generator_settings()
+    library_path = (target_path or gen_settings.library_path or "").strip()
+
+    if silent:
+        if not library_path or not xbmcvfs.exists(library_path):
+            _log(
+                f"Silent cleanup_orphans aborted: target path missing ({library_path!r})",
+                xbmc.LOGWARNING,
+            )
+            return
+        scan_target = library_path
+    else:
+        options = ["Pick a movie or TV show folder"]
+        if library_path and xbmcvfs.exists(library_path):
+            options.append(f"Entire library folder ({library_path})")
+        else:
+            options.append("Entire library folder (browse...)")
+        choice = xbmcgui.Dialog().select(title, options)
+        if choice < 0:
+            return
+        if choice == 0:
+            chosen = browse_library_folder(
+                "Select movie or TV show folder",
+                current=library_path,
+            )
+            if not chosen:
+                return
+            scan_target = chosen
+        else:
+            if not library_path or not xbmcvfs.exists(library_path):
+                chosen = browse_library_folder(title, current=library_path)
+                if not chosen:
+                    return
+                library_path = chosen
+            scan_target = library_path
+
+    progress = None if silent else xbmcgui.DialogProgress()
+    if progress is not None:
+        progress.create(title, f"Scanning {scan_target}...")
+
+    def _is_cancelled() -> bool:
+        return bool(progress is not None and progress.iscanceled())
+
+    def _on_scan(dirs: int, found: int) -> None:
+        if progress is not None:
+            progress.update(0, f"Scanned {dirs} folder(s); {found} orphan(s) found...")
+
+    scan = scan_orphaned_sidecars(
+        scan_target,
+        should_cancel=_is_cancelled,
+        on_progress=_on_scan,
+    )
+    if progress is not None:
+        progress.close()
+
+    if scan.cancelled:
+        return
+    if scan.total_count == 0:
+        if silent:
+            _log(
+                f"Silent cleanup_orphans: no orphans in {scan.scanned_dirs} folder(s) under {scan_target}"
+            )
+        else:
+            xbmcgui.Dialog().ok(
+                title,
+                f"No orphaned .bif files or .trickplay folders found "
+                f"(scanned {scan.scanned_dirs} folder(s)).",
+            )
+        return
+
+    if not silent:
+        sample = [
+            os.path.basename(p)
+            for p in (scan.orphan_bifs + scan.orphan_trickplay_dirs)[:8]
+        ]
+        sample_lines = "\n".join(f"- {name}" for name in sample)
+        extra = scan.total_count - len(sample)
+        if extra > 0:
+            sample_lines += f"\n...and {extra} more"
+        confirm_msg = (
+            f"Found {len(scan.orphan_bifs)} orphaned .bif file(s) and "
+            f"{len(scan.orphan_trickplay_dirs)} orphaned .trickplay folder(s).\n\n"
+            f"{sample_lines}\n\nDelete these orphaned sidecars?"
+        )
+        if not xbmcgui.Dialog().yesno(title, confirm_msg):
+            return
+
+    del_progress = None if silent else xbmcgui.DialogProgress()
+    if del_progress is not None:
+        del_progress.create(title, "Removing orphaned sidecars...")
+
+    def _del_cancelled() -> bool:
+        return bool(del_progress is not None and del_progress.iscanceled())
+
+    def _on_del(done: int, total: int, name: str) -> None:
+        if del_progress is not None:
+            del_progress.update(
+                int(done * 100 / max(total, 1)),
+                f"Removing ({done}/{total}): {name}",
+            )
+
+    del_bifs, del_dirs, failed = delete_orphaned_sidecars(
+        scan,
+        should_cancel=_del_cancelled,
+        on_progress=_on_del,
+    )
+    if del_progress is not None:
+        del_progress.close()
+        xbmcgui.Dialog().ok(
+            title,
+            f"Removed {del_bifs} orphaned .bif file(s) and "
+            f"{del_dirs} orphaned .trickplay folder(s) ({failed} failed).",
+        )
+    else:
+        _log(
+            f"Silent cleanup_orphans complete: removed_bifs={del_bifs} "
+            f"removed_dirs={del_dirs} failed={failed} target={scan_target}"
+        )
 

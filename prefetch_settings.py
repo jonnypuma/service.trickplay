@@ -83,8 +83,13 @@ def _addon() -> xbmcaddon.Addon | None:
         return None
 
 
-def _setting_bool(setting_id: str, default: bool) -> bool:
-    addon = _addon()
+def _setting_bool(
+    setting_id: str,
+    default: bool,
+    *,
+    addon: xbmcaddon.Addon | None = None,
+) -> bool:
+    addon = addon if addon is not None else _addon()
     if addon is None:
         return default
     try:
@@ -100,8 +105,13 @@ def _setting_bool(setting_id: str, default: bool) -> bool:
         return default
 
 
-def _setting_int(setting_id: str, default: int) -> int:
-    addon = _addon()
+def _setting_int(
+    setting_id: str,
+    default: int,
+    *,
+    addon: xbmcaddon.Addon | None = None,
+) -> int:
+    addon = addon if addon is not None else _addon()
     if addon is None:
         return default
     try:
@@ -116,26 +126,29 @@ def _setting_int(setting_id: str, default: int) -> int:
 
 
 def _load_prefetch_settings() -> PrefetchSettings:
-    quality = _setting_int("cache_jpeg_quality", 90)
+    addon = _addon()
+    quality = _setting_int("cache_jpeg_quality", 90, addon=addon)
     quality = max(50, min(quality, 95))
-    seconds = _setting_int("prefetch_radius_seconds", DEFAULT_RADIUS_SECONDS)
+    seconds = _setting_int("prefetch_radius_seconds", DEFAULT_RADIUS_SECONDS, addon=addon)
     seconds = max(MIN_RADIUS_SECONDS, min(seconds, MAX_RADIUS_SECONDS))
     decoded_ram = _setting_int(
-        "decoded_tile_ram_max", DEFAULT_DECODED_TILE_RAM_MAX
+        "decoded_tile_ram_max", DEFAULT_DECODED_TILE_RAM_MAX, addon=addon
     )
     decoded_ram = max(0, min(decoded_ram, MAX_DECODED_TILE_RAM))
-    crop_ram = _setting_int("crop_ram_max_mb", DEFAULT_CROP_RAM_MAX_MB)
+    crop_ram = _setting_int("crop_ram_max_mb", DEFAULT_CROP_RAM_MAX_MB, addon=addon)
     crop_ram = max(0, min(crop_ram, MAX_CROP_RAM_MAX_MB))
     return PrefetchSettings(
-        enabled=_setting_bool("prefetch_enabled", True),
-        on_start=_setting_bool("prefetch_on_start", True),
-        during_playback=_setting_bool("prefetch_during_playback", True),
-        whole_tile=_setting_bool("prefetch_whole_tile", True),
-        idle_tile=_setting_bool("prefetch_idle_tile", True),
-        preload_tiles=_setting_bool("prefetch_preload_tiles", True),
+        enabled=_setting_bool("prefetch_enabled", True, addon=addon),
+        on_start=_setting_bool("prefetch_on_start", True, addon=addon),
+        during_playback=_setting_bool("prefetch_during_playback", True, addon=addon),
+        whole_tile=_setting_bool("prefetch_whole_tile", True, addon=addon),
+        idle_tile=_setting_bool("prefetch_idle_tile", True, addon=addon),
+        preload_tiles=_setting_bool("prefetch_preload_tiles", True, addon=addon),
         radius_seconds=seconds,
-        max_queue=max(_setting_int("prefetch_max_queue", 48), 8),
-        cache_max_mb=max(_setting_int("cache_max_mb", DEFAULT_CACHE_MAX_MB), 0),
+        max_queue=max(_setting_int("prefetch_max_queue", 48, addon=addon), 8),
+        cache_max_mb=max(
+            _setting_int("cache_max_mb", DEFAULT_CACHE_MAX_MB, addon=addon), 0
+        ),
         cache_jpeg_quality=quality,
         decoded_tile_ram_max=decoded_ram,
         crop_ram_max_mb=crop_ram,

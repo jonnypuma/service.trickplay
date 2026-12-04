@@ -789,6 +789,17 @@
                         <data>RunScript(service.trickplay,convert_bif)</data>
                     </control>
                 </setting>
+                <setting id="auto_convert_bif" type="boolean" label="32302" help="32304">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="cleanup_orphans" type="action" label="32303" help="32305">
+                    <level>0</level>
+                    <control type="button" format="action">
+                        <data>RunScript(service.trickplay,cleanup_orphans)</data>
+                    </control>
+                </setting>
                 <setting id="auto_reapply_skin_snippet" type="boolean" label="32274" help="32276">
                     <level>0</level>
                     <default>false</default>
