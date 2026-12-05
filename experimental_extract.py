@@ -36,6 +36,10 @@ def _reuse_frame(src: str, dest: str) -> bool:
     return os.path.isfile(dest)
 
 
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
 def _batch_seeks_ffmpeg_chunk_size(ffmpeg_input: str) -> int:
     """Avoid opening the same path many times in one ffmpeg process.
 
@@ -43,7 +47,7 @@ def _batch_seeks_ffmpeg_chunk_size(ffmpeg_input: str) -> int:
     deadlock the redirector: ffmpeg never returns, Kodi stays blocked, and the
     old timeout was ``chunk_len * 120`` (960s). Fast seek (one ``-i``) works.
     """
-    if os.name == "nt":
+    if _is_windows():
         return 1
     lowered = ffmpeg_input.lower().replace("\\", "/")
     if lowered.startswith("//") or "://" in ffmpeg_input:

@@ -24,7 +24,7 @@ import experimental_extract  # noqa: E402
 
 class BatchSeeksChunkPolicyTests(unittest.TestCase):
     def test_windows_always_single_input(self) -> None:
-        with patch.object(experimental_extract.os, "name", "nt"):
+        with patch.object(experimental_extract, "_is_windows", return_value=True):
             self.assertEqual(
                 experimental_extract._batch_seeks_ffmpeg_chunk_size(r"X:\TV\ep.mkv"),
                 1,
@@ -35,14 +35,14 @@ class BatchSeeksChunkPolicyTests(unittest.TestCase):
             )
 
     def test_posix_local_keeps_eight(self) -> None:
-        with patch.object(experimental_extract.os, "name", "posix"):
+        with patch.object(experimental_extract, "_is_windows", return_value=False):
             self.assertEqual(
                 experimental_extract._batch_seeks_ffmpeg_chunk_size("/storage/ep.mkv"),
                 8,
             )
 
     def test_posix_network_is_single_input(self) -> None:
-        with patch.object(experimental_extract.os, "name", "posix"):
+        with patch.object(experimental_extract, "_is_windows", return_value=False):
             self.assertEqual(
                 experimental_extract._batch_seeks_ffmpeg_chunk_size(
                     "smb://nas/Media/ep.mkv"
@@ -81,7 +81,7 @@ class BatchSeeksFfmpegExtractTests(unittest.TestCase):
             return (0, "")
 
         with tempfile.TemporaryDirectory() as tmp:
-            with patch.object(experimental_extract.os, "name", "nt"):
+            with patch.object(experimental_extract, "_is_windows", return_value=True):
                 paths = experimental_extract._extract_tile_batch_seeks_ffmpeg(
                     ffmpeg="ffmpeg",
                     env={},
@@ -118,7 +118,7 @@ class BatchSeeksFfmpegExtractTests(unittest.TestCase):
             return True
 
         with tempfile.TemporaryDirectory() as tmp:
-            with patch.object(experimental_extract.os, "name", "nt"):
+            with patch.object(experimental_extract, "_is_windows", return_value=True):
                 paths = experimental_extract._extract_tile_batch_seeks_ffmpeg(
                     ffmpeg="ffmpeg",
                     env={},
@@ -157,7 +157,7 @@ class BatchSeeksFfmpegExtractTests(unittest.TestCase):
             return True
 
         with tempfile.TemporaryDirectory() as tmp:
-            with patch.object(experimental_extract.os, "name", "nt"):
+            with patch.object(experimental_extract, "_is_windows", return_value=True):
                 paths = experimental_extract._extract_tile_batch_seeks_ffmpeg(
                     ffmpeg="ffmpeg",
                     env={},

@@ -248,7 +248,8 @@ def _has_file_content(path: str) -> bool:
 
 def _touch_cached_file(path: str) -> None:
     now = time.monotonic()
-    if now - _cache_touch_at.get(path, 0.0) < _CACHE_TOUCH_INTERVAL_SEC:
+    last = _cache_touch_at.get(path)
+    if last is not None and now - last < _CACHE_TOUCH_INTERVAL_SEC:
         return
     _cache_touch_at[path] = now
     local = _local_path(path)

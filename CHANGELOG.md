@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 
+## [9.7.1] - 2026-12-05
+
+### Fixed
+
+- **Cache mtime touch on freshly booted systems** — `_touch_cached_file()` in
+  `thumb_cropper.py` now checks `last is not None` before applying the 60s
+  debounce so newly booted Linux/CoreELEC devices (`time.monotonic() < 60s`)
+  do not skip the initial cache touch.
+- **Linux CI test isolation** — `experimental_extract.py` now checks
+  `_is_windows()` instead of tests mutating global `os.name`, preventing
+  `pathlib.Path` from writing backslash-named files on Linux runners.
+
 ## [9.7.0] - 2026-12-05
 
 ### Added
