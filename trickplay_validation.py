@@ -35,6 +35,8 @@ class SidecarValidation:
     corrupt_tiles: tuple[int, ...] = ()
     wrong_dimension_tiles: tuple[int, ...] = ()
     reason: str = ""
+    bif_path: str = ""
+    bif_invalid: bool = False
 
     @property
     def valid(self) -> bool:
@@ -43,6 +45,7 @@ class SidecarValidation:
             or self.corrupt_tiles
             or self.wrong_dimension_tiles
             or self.present_tiles != self.expected_tiles
+            or self.bif_invalid
         )
 
     @property
@@ -189,7 +192,33 @@ def validate_sidecar(
     grid: str,
     interval_ms: int,
     debug: bool = False,
+    output_format: str = "trickplay",
 ) -> SidecarValidation:
+    from bif_format import find_bif_for_media
+
+    fmt = (output_format or "trickplay").strip().lower()
+    bif_path = find_bif_for_media(media_path, tile_width)
+    bif_invalid = False
+    bif_reason = ""
+    bif_frames = 0
+    if bif_path:
+        bif_ok, bif_reason, bif_frames = validate_bif_file(bif_path)
+        bif_invalid = not bif_ok
+    elif fmt in ("bif", "both"):
+        bif_invalid = True
+        bif_reason = "missing .bif"
+
+    if fmt == "bif":
+        return SidecarValidation(
+            media_path=media_path,
+            sidecar_dir=bif_path or sidecar_dir_for_grid(media_path, tile_width, grid, interval_ms),
+            expected_tiles=max(bif_frames, 1),
+            present_tiles=bif_frames if not bif_invalid else 0,
+            reason=bif_reason if bif_invalid else "valid .bif",
+            bif_path=bif_path,
+            bif_invalid=bif_invalid,
+        )
+
     cols, rows = grid_tuple(grid)
     matching = find_matching_sidecar_resolution(
         media_path,
@@ -212,7 +241,7 @@ def validate_sidecar(
     )
     expected_tiles = max(1, math.ceil(thumb_count / (cols * rows)))
     paths = _tile_paths(sidecar_dir)
-    if len(paths) == expected_tiles and _load_valid_cache(
+    if not bif_invalid and len(paths) == expected_tiles and _load_valid_cache(
         sidecar_dir,
         tile_width=tile_width,
         grid=grid,
@@ -227,6 +256,8 @@ def validate_sidecar(
             expected_tiles=expected_tiles,
             present_tiles=len(paths),
             reason="validated cache",
+            bif_path=bif_path,
+            bif_invalid=False,
         )
     missing = tuple(index for index in range(expected_tiles) if index not in paths)
     corrupt: list[int] = []
@@ -255,6 +286,8 @@ def validate_sidecar(
         reasons.append(
             f"wrong dimensions tile(s): {','.join(map(str, sorted(set(wrong_dimensions))))}"
         )
+    if bif_invalid and bif_reason:
+        reasons.append(bif_reason)
     result = SidecarValidation(
         media_path=media_path,
         sidecar_dir=sidecar_dir,
@@ -264,6 +297,8 @@ def validate_sidecar(
         corrupt_tiles=tuple(corrupt),
         wrong_dimension_tiles=tuple(sorted(set(wrong_dimensions))),
         reason="; ".join(reasons),
+        bif_path=bif_path,
+        bif_invalid=bif_invalid,
     )
     if result.valid:
         _write_valid_cache(
@@ -285,6 +320,51 @@ def validate_sidecar(
     return result
 
 
+def validate_bif_file(bif_path: str) -> tuple[bool, str, int]:
+    """Verify a .bif archive's header, index, and first/last JPEG frames."""
+    from bif_format import parse_bif_index, read_bif_frame_bytes
+
+    index = parse_bif_index(bif_path)
+    if index is None or index.frame_count <= 0:
+        return False, "invalid or empty .bif header/index", 0
+
+    check_indices = (
+        (0,) if index.frame_count == 1 else (0, index.frame_count - 1)
+    )
+    use_pillow = ensure_pillow_loaded()
+    for frame_idx in check_indices:
+        raw = read_bif_frame_bytes(bif_path, frame_idx)
+        if not raw or len(raw) < 4 or not raw.startswith(b"\xff\xd8"):
+            return False, f"corrupt .bif frame {frame_idx}", index.frame_count
+        if use_pillow:
+            try:
+                from PIL import Image
+
+                with Image.open(io.BytesIO(raw)) as img:
+                    img.verify()
+            except Exception as exc:
+                return (
+                    False,
+                    f"corrupt .bif frame {frame_idx}: {exc}",
+                    index.frame_count,
+                )
+    return True, "", index.frame_count
+
+
+def _delete_bif_file(bif_path: str) -> None:
+    local = xbmcvfs.translatePath(bif_path) if bif_path.startswith("special://") else bif_path
+    if local and "://" not in local and os.path.isfile(local):
+        try:
+            os.remove(local)
+            return
+        except OSError:
+            pass
+    try:
+        xbmcvfs.delete(bif_path)
+    except (OSError, RuntimeError, ValueError):
+        pass
+
+
 def validate_library(
     root: str,
     *,
@@ -293,6 +373,7 @@ def validate_library(
     interval_ms: int,
     debug: bool = False,
     should_cancel: Callable[[], bool] | None = None,
+    output_format: str = "trickplay",
 ) -> ValidationReport:
     items: list[SidecarValidation] = []
     for media_path in iter_library_videos(root, should_cancel=should_cancel):
@@ -305,6 +386,7 @@ def validate_library(
                 grid=grid,
                 interval_ms=interval_ms,
                 debug=debug,
+                output_format=output_format,
             )
         )
     return ValidationReport(tuple(items))
@@ -317,12 +399,39 @@ def repair_invalid(
     should_cancel: Callable[[], bool] | None = None,
 ) -> tuple[GenerationResult, ...]:
     from dataclasses import replace
+    from bif_format import convert_media_trickplay_to_bif
 
     repair_settings = replace(settings, overwrite_existing=True)
     results: list[GenerationResult] = []
     for item in items:
         if should_cancel and should_cancel():
             break
+        if item.bif_invalid and item.bif_path:
+            _delete_bif_file(item.bif_path)
+            tiles_ok = (
+                not item.missing_tiles
+                and not item.corrupt_tiles
+                and not item.wrong_dimension_tiles
+                and item.present_tiles == item.expected_tiles
+                and item.expected_tiles > 0
+            )
+            if tiles_ok:
+                ok, count = convert_media_trickplay_to_bif(
+                    item.media_path,
+                    preferred_width=settings.tile_width,
+                    interval_ms=settings.interval_ms,
+                    should_cancel=should_cancel,
+                )
+                if ok:
+                    results.append(
+                        GenerationResult(
+                            media_path=item.media_path,
+                            success=True,
+                            elapsed_seconds=0.0,
+                            tiles_written=count,
+                        )
+                    )
+                    continue
         results.append(
             generate_trickplay_for_media(
                 item.media_path,

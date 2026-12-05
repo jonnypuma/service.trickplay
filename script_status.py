@@ -149,20 +149,33 @@ def run_clear_preview_cache_dialog() -> None:
     xbmcgui.Dialog().notification(title, message, xbmcgui.NOTIFICATION_INFO, 5000)
 
 def run_validation_repair_dialog() -> None:
-    """Validate the configured sidecar profile and optionally repair it."""
+    """Validate the configured sidecar profile across all roots and optionally repair."""
+    from generator_settings import resolve_library_roots
+    from trickplay_validation import ValidationReport
+
     settings = read_generator_settings()
     title = _ADDON.getLocalizedString(32233)
-    if not settings.library_path or not _is_valid_library_root(settings.library_path):
+    roots = [r for r in resolve_library_roots(settings) if _is_valid_library_root(r)]
+    if not roots:
         xbmcgui.Dialog().ok(title, _ADDON.getLocalizedString(32088))
         return
 
-    report = validate_library(
-        settings.library_path,
-        tile_width=settings.tile_width,
-        grid=settings.grid,
-        interval_ms=settings.interval_ms,
-        debug=settings.debug,
-    )
+    all_items = []
+    cancelled = False
+    for root in roots:
+        part = validate_library(
+            root,
+            tile_width=settings.tile_width,
+            grid=settings.grid,
+            interval_ms=settings.interval_ms,
+            debug=settings.debug,
+            output_format=getattr(settings, "output_format", "trickplay"),
+        )
+        all_items.extend(part.items)
+        if part.cancelled:
+            cancelled = True
+            break
+    report = ValidationReport(tuple(all_items), cancelled=cancelled)
     valid_count = len(report.items) - len(report.invalid)
     lines = [
         f"Checked: {len(report.items)}",

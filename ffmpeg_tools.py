@@ -15,6 +15,16 @@ from vfs_paths import local_path as _vfs_local_path, vfs_is_file
 
 # Windows: hide console window when spawning ffmpeg/ffprobe/dovi_tool (Python 3.7+).
 _WIN_CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+_WIN_BELOW_NORMAL_PRIORITY_CLASS = getattr(
+    subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0x00004000
+)
+
+
+def _lower_posix_priority() -> None:  # pragma: no cover - runs in forked child
+    try:
+        os.nice(10)
+    except (AttributeError, OSError):
+        pass
 
 
 def subprocess_hide_window_kwargs() -> dict[str, int]:
@@ -22,6 +32,28 @@ def subprocess_hide_window_kwargs() -> dict[str, int]:
     if sys.platform.startswith("win"):
         return {"creationflags": _WIN_CREATE_NO_WINDOW}
     return {}
+
+
+def subprocess_background_kwargs(*, low_priority: bool | None = None) -> dict[str, object]:
+    """Subprocess kwargs for background generator jobs (hidden window + low priority)."""
+    if low_priority is None:
+        try:
+            from generator_settings import read_generator_settings
+
+            low_priority = bool(
+                getattr(read_generator_settings(), "low_priority_subprocesses", True)
+            )
+        except Exception:
+            low_priority = True
+    kwargs: dict[str, object] = dict(subprocess_hide_window_kwargs())
+    if not low_priority:
+        return kwargs
+    if sys.platform.startswith("win"):
+        flags = int(kwargs.get("creationflags", 0))
+        kwargs["creationflags"] = flags | _WIN_BELOW_NORMAL_PRIORITY_CLASS
+    elif hasattr(os, "nice"):
+        kwargs["preexec_fn"] = _lower_posix_priority
+    return kwargs
 
 
 def close_process_pipes(*procs: subprocess.Popen | None) -> None:

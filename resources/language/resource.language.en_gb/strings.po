@@ -1210,3 +1210,67 @@ msgctxt "#32305"
 msgid "Scan a folder or library for orphaned .bif files and .trickplay folders whose matching video file no longer exists, preview them, and remove them."
 msgstr "Scan a folder or library for orphaned .bif files and .trickplay folders whose matching video file no longer exists, preview them, and remove them."
 
+msgctxt "#32306"
+msgid "Show 3-up filmstrip (universal skin snippet)"
+msgstr "Show 3-up filmstrip (universal skin snippet)"
+
+msgctxt "#32307"
+msgid "Show dimmed previous and next thumbnail frames alongside the active preview in the universal DialogSeekBar skin snippet."
+msgstr "Show dimmed previous and next thumbnail frames alongside the active preview in the universal DialogSeekBar skin snippet."
+
+msgctxt "#32308"
+msgid "Additional library folders (semicolon-separated)"
+msgstr "Additional library folders (semicolon-separated)"
+
+msgctxt "#32309"
+msgid "Optional extra library roots separated by ';' (e.g. nfs://nas/Movies;nfs://nas/TV) scanned alongside the primary library folder for idle generation, .bif auto-convert, validation, and orphan cleanup."
+msgstr "Optional extra library roots separated by ';' (e.g. nfs://nas/Movies;nfs://nas/TV) scanned alongside the primary library folder for idle generation, .bif auto-convert, validation, and orphan cleanup."
+
+msgctxt "#32310"
+msgid "Include all Kodi Video Library sources"
+msgstr "Include all Kodi Video Library sources"
+
+msgctxt "#32311"
+msgid "Automatically include all video sources configured in Kodi's Video Library when scanning for idle generation, .bif conversion, validation, or orphan cleanup."
+msgstr "Automatically include all video sources configured in Kodi's Video Library when scanning for idle generation, .bif conversion, validation, or orphan cleanup."
+
+msgctxt "#32312"
+msgid "Restrict idle work to quiet-hours window"
+msgstr "Restrict idle work to quiet-hours window"
+
+msgctxt "#32313"
+msgid "Only run idle trickplay generation and .bif auto-conversion between the configured start and end hours (local time)."
+msgstr "Only run idle trickplay generation and .bif auto-conversion between the configured start and end hours (local time)."
+
+msgctxt "#32314"
+msgid "Quiet-hours start (0-23)"
+msgstr "Quiet-hours start (0-23)"
+
+msgctxt "#32315"
+msgid "Local hour (0-23) when idle generation and .bif auto-conversion may begin."
+msgstr "Local hour (0-23) when idle generation and .bif auto-conversion may begin."
+
+msgctxt "#32316"
+msgid "Quiet-hours end (0-23)"
+msgstr "Quiet-hours end (0-23)"
+
+msgctxt "#32317"
+msgid "Local hour (0-23) when idle generation and .bif auto-conversion stop (supports overnight windows such as 23 to 6)."
+msgstr "Local hour (0-23) when idle generation and .bif auto-conversion stop (supports overnight windows such as 23 to 6)."
+
+msgctxt "#32318"
+msgid "Run generator at low CPU priority"
+msgstr "Run generator at low CPU priority"
+
+msgctxt "#32319"
+msgid "Spawn background ffmpeg jobs with lower OS priority (nice +10 on Linux/CoreELEC, Below Normal on Windows) to avoid UI stutter."
+msgstr "Spawn background ffmpeg jobs with lower OS priority (nice +10 on Linux/CoreELEC, Below Normal on Windows) to avoid UI stutter."
+
+msgctxt "#32320"
+msgid "Linux/Docker mount map (remote=local;...)"
+msgstr "Linux/Docker mount map (remote=local;...)"
+
+msgctxt "#32321"
+msgid "Optional semicolon-separated prefix mapping from Kodi VFS URLs to local Linux/Docker mount points (e.g. nfs://192.168.0.3/Media2=/media/Media2) for direct fast-seek ffmpeg access."
+msgstr "Optional semicolon-separated prefix mapping from Kodi VFS URLs to local Linux/Docker mount points (e.g. nfs://192.168.0.3/Media2=/media/Media2) for direct fast-seek ffmpeg access."
+

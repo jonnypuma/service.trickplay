@@ -72,6 +72,7 @@ PROP_THUMB_W = "Trickplay.ThumbWidth"
 PROP_THUMB_H = "Trickplay.ThumbHeight"
 PROP_SEEKING = "Trickplay.IsSeeking"
 PROP_AVAILABLE = "Trickplay.Available"
+PROP_ACTIVE_FORMAT = "Trickplay.ActiveFormat"
 
 
 def _log(message: str, level=xbmc.LOGINFO) -> None:
@@ -464,6 +465,18 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
                     xbmc.LOGWARNING,
                 )
                 return
+
+            if self.resolution.bif_path:
+                from bif_format import is_bif_warm_in_ram
+
+                fmt_label = (
+                    ".bif (RAM)"
+                    if is_bif_warm_in_ram(self.resolution.bif_path)
+                    else ".bif (disk)"
+                )
+            else:
+                fmt_label = ".trickplay (sprites)"
+            sync_trickplay_property(PROP_ACTIVE_FORMAT, fmt_label)
 
             if playing_file != self.playing_file:
                 return

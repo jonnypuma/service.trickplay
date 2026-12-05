@@ -58,11 +58,18 @@ PROP_DURATION = "Trickplay.Duration"
 PROP_THUMB_W = "Trickplay.ThumbWidth"
 PROP_THUMB_H = "Trickplay.ThumbHeight"
 PROP_SHOW_TIMESTAMP = "Trickplay.ShowTimestamp"
+PROP_SHOW_FILMSTRIP = "Trickplay.ShowFilmstrip"
 PROP_PREVIEW_COLOR_DIFFUSE = "Trickplay.PreviewColorDiffuse"
 PROP_PREVIEW_LAYOUT = "Trickplay.PreviewLayout"
+PROP_PREVIEW_SIDE_W = "Trickplay.PreviewSideWidth"
+PROP_PREVIEW_SIDE_H = "Trickplay.PreviewSideHeight"
+PROP_PREVIEW_SIDE_TOP = "Trickplay.PreviewSideTop"
+PROP_PREVIEW_PREV_LEFT = "Trickplay.PreviewPrevLeft"
+PROP_PREVIEW_NEXT_LEFT = "Trickplay.PreviewNextLeft"
 
 DISPLAY_PROPERTIES = (
     PROP_SHOW_TIMESTAMP,
+    PROP_SHOW_FILMSTRIP,
     PROP_PREVIEW_COLOR_DIFFUSE,
 )
 
@@ -82,6 +89,11 @@ PREVIEW_PROPERTIES = (
     PROP_PREVIEW_HEIGHT,
     PROP_PREVIEW_LABEL_H,
     PROP_PREVIEW_TOTAL_H,
+    PROP_PREVIEW_SIDE_W,
+    PROP_PREVIEW_SIDE_H,
+    PROP_PREVIEW_SIDE_TOP,
+    PROP_PREVIEW_PREV_LEFT,
+    PROP_PREVIEW_NEXT_LEFT,
     PROP_DURATION,
     PROP_THUMB_W,
     PROP_THUMB_H,
@@ -106,6 +118,7 @@ class DisplaySyncSettings:
     color_diffuse: str
     show_seek_delta: bool = True
     show_chapter_name: bool = True
+    show_filmstrip: bool = False
 
 
 def _debug_logging() -> bool:
@@ -325,6 +338,7 @@ def _load_display_sync_settings() -> DisplaySyncSettings:
         ),
         show_seek_delta=_setting_bool("show_seek_delta", True, addon=addon),
         show_chapter_name=_setting_bool("show_chapter_name", True, addon=addon),
+        show_filmstrip=_setting_bool("show_filmstrip", False, addon=addon),
     )
 
 
@@ -342,6 +356,7 @@ def sync_display_settings() -> None:
     _set_properties(
         {
             PROP_SHOW_TIMESTAMP: "true" if display.show_timestamp else None,
+            PROP_SHOW_FILMSTRIP: "true" if display.show_filmstrip else None,
             PROP_PREVIEW_COLOR_DIFFUSE: display.color_diffuse,
         }
     )
@@ -632,6 +647,9 @@ class PreviewDialogController:
                 f"(duration={duration_seconds}s)",
                 xbmc.LOGINFO,
             )
+        side_w = max(int(round(placement.preview_w * 0.72)), 1)
+        side_h = max(int(round(placement.preview_h * 0.72)), 1)
+        side_top = max((placement.preview_h - side_h) // 2, 0)
         return {
             PROP_PREVIEW_LAYOUT: layout,
             PROP_PREVIEW_SLOT: str(placement.slot),
@@ -642,6 +660,11 @@ class PreviewDialogController:
             PROP_PREVIEW_HEIGHT: str(placement.preview_h),
             PROP_PREVIEW_LABEL_H: str(placement.label_h),
             PROP_PREVIEW_TOTAL_H: str(total_h),
+            PROP_PREVIEW_SIDE_W: str(side_w),
+            PROP_PREVIEW_SIDE_H: str(side_h),
+            PROP_PREVIEW_SIDE_TOP: str(side_top),
+            PROP_PREVIEW_PREV_LEFT: str(-(side_w + 8)),
+            PROP_PREVIEW_NEXT_LEFT: str(placement.preview_w + 8),
         }
 
     def _publish_placement(
@@ -693,6 +716,7 @@ class PreviewDialogController:
         display = _display_sync_settings()
         updates: dict[str, str | None] = {
             PROP_SHOW_TIMESTAMP: "true" if display.show_timestamp else None,
+            PROP_SHOW_FILMSTRIP: "true" if display.show_filmstrip else None,
             PROP_PREVIEW_COLOR_DIFFUSE: display.color_diffuse,
             PROP_DURATION: str(max(duration_seconds, 0)),
             PROP_THUMB_W: str(lookup.thumb_width),

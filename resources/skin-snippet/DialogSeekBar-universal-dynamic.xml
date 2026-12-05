@@ -52,6 +52,46 @@
 
 			<animation effect="fade" start="100" end="0" time="100">Hidden</animation>
 
+			<control type="image" id="94107">
+
+				<visible>String.IsEqual(Window.Property(Trickplay.ShowFilmstrip),true) + !String.IsEmpty(Window.Property(Trickplay.PreviewPrevThumb))</visible>
+
+				<left>$INFO[Window.Property(Trickplay.PreviewPrevLeft)]</left>
+
+				<top>$INFO[Window.Property(Trickplay.PreviewSideTop)]</top>
+
+				<width>$INFO[Window.Property(Trickplay.PreviewSideWidth)]</width>
+
+				<height>$INFO[Window.Property(Trickplay.PreviewSideHeight)]</height>
+
+				<aspectratio scalediffuse="false">keep</aspectratio>
+
+				<colordiffuse>99FFFFFF</colordiffuse>
+
+				<texture background="true">$INFO[Window.Property(Trickplay.PreviewPrevThumb)]</texture>
+
+			</control>
+
+			<control type="image" id="94108">
+
+				<visible>String.IsEqual(Window.Property(Trickplay.ShowFilmstrip),true) + !String.IsEmpty(Window.Property(Trickplay.PreviewNextThumb))</visible>
+
+				<left>$INFO[Window.Property(Trickplay.PreviewNextLeft)]</left>
+
+				<top>$INFO[Window.Property(Trickplay.PreviewSideTop)]</top>
+
+				<width>$INFO[Window.Property(Trickplay.PreviewSideWidth)]</width>
+
+				<height>$INFO[Window.Property(Trickplay.PreviewSideHeight)]</height>
+
+				<aspectratio scalediffuse="false">keep</aspectratio>
+
+				<colordiffuse>99FFFFFF</colordiffuse>
+
+				<texture background="true">$INFO[Window.Property(Trickplay.PreviewNextThumb)]</texture>
+
+			</control>
+
 			<control type="image" id="94106">
 
 				<left>0</left>

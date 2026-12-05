@@ -59,10 +59,57 @@ def vfs_join(base: str, *parts: str) -> str:
     return path
 
 
-def network_url_to_local(path: str) -> str | None:
-    """Map nfs:// or smb:// URL to an OS path (/proc/mounts or Windows UNC)."""
+def parse_path_mount_map(raw: str) -> tuple[tuple[str, str], ...]:
+    """Parse ``prefix=local_dir`` pairs separated by ``;`` or newlines."""
+    if not raw:
+        return ()
+    entries: list[tuple[str, str]] = []
+    for chunk in raw.replace("\r\n", "\n").replace(";", "\n").split("\n"):
+        line = chunk.strip()
+        if not line or "=" not in line:
+            continue
+        remote_prefix, local_prefix = line.split("=", 1)
+        remote_clean = normalize_vfs_path(remote_prefix).rstrip("/")
+        local_clean = local_prefix.strip().rstrip("/\\")
+        if remote_clean and local_clean:
+            entries.append((remote_clean, local_clean))
+    # Longest remote prefix first so more specific mounts win.
+    entries.sort(key=lambda item: len(item[0]), reverse=True)
+    return tuple(entries)
+
+
+def map_vfs_to_local_mount(path: str, raw_map: str | None = None) -> str | None:
+    """Map a remote VFS URL to a local Linux/Docker mount via configured prefix map."""
     if not path or "://" not in path:
         return None
+    if raw_map is None:
+        try:
+            from generator_settings import read_generator_settings
+
+            raw_map = getattr(read_generator_settings(), "path_mount_map", "") or ""
+        except Exception:
+            raw_map = ""
+    if not raw_map:
+        return None
+    normalized = normalize_vfs_path(path)
+    norm_lower = normalized.lower()
+    for remote_prefix, local_prefix in parse_path_mount_map(raw_map):
+        prefix_lower = remote_prefix.lower()
+        if norm_lower == prefix_lower:
+            return local_prefix
+        if norm_lower.startswith(prefix_lower + "/"):
+            rel = normalized[len(remote_prefix) + 1 :]
+            return os.path.join(local_prefix, *rel.split("/"))
+    return None
+
+
+def network_url_to_local(path: str) -> str | None:
+    """Map nfs:// or smb:// URL to an OS path (mount map, /proc/mounts, or Windows UNC)."""
+    if not path or "://" not in path:
+        return None
+    mapped = map_vfs_to_local_mount(path)
+    if mapped:
+        return mapped
     try:
         from ffmpeg_media import _map_network_url_to_local
 

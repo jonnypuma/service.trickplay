@@ -107,6 +107,50 @@ def collect_addon_health() -> AddonHealth:
     )
 
 
+def collect_playback_telemetry() -> dict[str, object]:
+    """Collect non-sensitive .bif and playback telemetry for status/diagnostics."""
+    prefer_bif = True
+    auto_convert_bif = False
+    active_format = "(idle)"
+    avg_latency_ms = 0
+    latency_samples = 0
+    try:
+        from bif_format import prefer_bif_enabled
+
+        prefer_bif = bool(prefer_bif_enabled())
+    except Exception:
+        pass
+    try:
+        from generator_settings import read_generator_settings
+
+        auto_convert_bif = bool(read_generator_settings().auto_convert_bif)
+    except Exception:
+        pass
+    try:
+        import xbmcgui
+
+        val = xbmcgui.Window(10000).getProperty("Trickplay.ActiveFormat") or ""
+        if val:
+            active_format = str(val)
+    except Exception:
+        pass
+    try:
+        from thumb_cropper import preview_cache_stats
+
+        stats = preview_cache_stats()
+        avg_latency_ms = int(stats.get("preview_ms_avg", 0) or 0)
+        latency_samples = int(stats.get("preview_count", 0) or 0)
+    except Exception:
+        pass
+    return {
+        "prefer_bif": prefer_bif,
+        "auto_convert_bif": auto_convert_bif,
+        "active_format": active_format,
+        "avg_scrub_latency_ms": avg_latency_ms,
+        "scrub_samples": latency_samples,
+    }
+
+
 def format_health_report(health: AddonHealth) -> str:
     state_labels = {
         "installed": "OK (up to date)",
@@ -117,6 +161,12 @@ def format_health_report(health: AddonHealth) -> str:
     }
     snippet_line = state_labels.get(health.snippet_state, health.snippet_state)
     pillow_line = "OK" if health.pillow_ok else "Missing — Install Pillow"
+    telem = collect_playback_telemetry()
+    latency_line = (
+        f"{telem['avg_scrub_latency_ms']} ms avg ({telem['scrub_samples']} sample(s))"
+        if telem["scrub_samples"]
+        else "no samples yet"
+    )
     return (
         f"Active skin: {health.skin_name}\n"
         f"  ({health.skin_id})\n"
@@ -126,7 +176,11 @@ def format_health_report(health: AddonHealth) -> str:
         f"Snippet status: {snippet_line}\n"
         f"Expected overlay rev: {health.overlay_revision}\n"
         f"Pillow: {pillow_line}\n"
-        f"ffmpeg: {health.ffmpeg}"
+        f"ffmpeg: {health.ffmpeg}\n"
+        f"Prefer .bif: {'on' if telem['prefer_bif'] else 'off'} "
+        f"(auto-convert: {'on' if telem['auto_convert_bif'] else 'off'})\n"
+        f"Active/last format: {telem['active_format']}\n"
+        f"Scrub latency: {latency_line}"
     )
 
 

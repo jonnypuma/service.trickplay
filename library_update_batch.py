@@ -8,7 +8,11 @@ import threading
 
 import xbmc
 
-from generator_settings import GeneratorSettings, read_generator_settings
+from generator_settings import (
+    GeneratorSettings,
+    read_generator_settings,
+    resolve_library_roots,
+)
 from generator_worker import GeneratorWorker
 from trickplay_generator import has_generated_sidecar
 from trickplay_resolver import resolve_media_path
@@ -83,6 +87,12 @@ def _path_under_library_root(path: str, library_root: str) -> bool:
     return media.startswith(prefix)
 
 
+def _path_under_any_root(path: str, roots: tuple[str, ...]) -> bool:
+    if not roots:
+        return True
+    return any(_path_under_library_root(path, root) for root in roots)
+
+
 def _filter_generation_candidates(
     paths: list[str],
     settings: GeneratorSettings,
@@ -90,12 +100,11 @@ def _filter_generation_candidates(
     candidates: list[str] = []
     skipped_existing = 0
     skipped_outside_root = 0
+    roots = resolve_library_roots(settings)
 
     for path in paths:
         resolved = resolve_media_path(path) or path
-        if settings.library_path and not _path_under_library_root(
-            resolved, settings.library_path
-        ):
+        if roots and not _path_under_any_root(resolved, roots):
             skipped_outside_root += 1
             continue
         if (
@@ -245,11 +254,11 @@ class LibraryUpdateBatch:
                     )
 
         if bif_active:
+            roots = resolve_library_roots(settings)
             scoped = [
                 resolve_media_path(p) or p
                 for p in paths
-                if not settings.library_path
-                or _path_under_library_root(resolve_media_path(p) or p, settings.library_path)
+                if _path_under_any_root(resolve_media_path(p) or p, roots)
             ]
             if scoped:
                 converted_queued = self._worker.enqueue_bif_conversions(scoped)

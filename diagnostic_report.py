@@ -9,7 +9,11 @@ from datetime import datetime, timezone
 import xbmcaddon
 import xbmcvfs
 
-from addon_health import collect_addon_health, format_health_report
+from addon_health import (
+    collect_addon_health,
+    collect_playback_telemetry,
+    format_health_report,
+)
 from generator_worker import GeneratorState
 from thumb_cropper import preview_cache_stats
 
@@ -30,7 +34,8 @@ def write_diagnostic_report() -> str:
         addon_version = "unknown"
     health = collect_addon_health()
     try:
-        from generator_settings import read_generator_settings
+        from generator_settings import read_generator_settings, resolve_library_roots
+        from vfs_paths import parse_path_mount_map
 
         settings = read_generator_settings()
         generator_summary = {
@@ -38,6 +43,19 @@ def write_diagnostic_report() -> str:
             "while_idle": bool(settings.while_idle),
             "idle_recent_only": bool(settings.idle_recent_only),
             "extract_mode": str(settings.extract_mode),
+            "output_format": str(getattr(settings, "output_format", "trickplay")),
+            "auto_convert_bif": bool(getattr(settings, "auto_convert_bif", False)),
+            "library_root_count": len(resolve_library_roots(settings)),
+            "use_kodi_video_sources": bool(
+                getattr(settings, "use_kodi_video_sources", False)
+            ),
+            "schedule_enabled": bool(getattr(settings, "schedule_enabled", False)),
+            "low_priority_subprocesses": bool(
+                getattr(settings, "low_priority_subprocesses", True)
+            ),
+            "mount_map_entries": len(
+                parse_path_mount_map(getattr(settings, "path_mount_map", ""))
+            ),
             "tile_width": int(settings.tile_width),
             "grid": str(settings.grid),
             "interval_ms": int(settings.interval_ms),
@@ -49,6 +67,7 @@ def write_diagnostic_report() -> str:
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "addon_version": addon_version,
         "health": format_health_report(health),
+        "playback_telemetry": collect_playback_telemetry(),
         "generator": generator_summary,
         "cache": preview_cache_stats(),
         "worker_states": [state.value for state in GeneratorState],

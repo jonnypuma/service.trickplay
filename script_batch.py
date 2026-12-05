@@ -366,32 +366,49 @@ def _load_completed_with_progress(folder: str, settings: GeneratorSettings) -> s
 
 def _run_batch_silent(target_path: str = "") -> None:
     """Headless/unattended batch generation with zero GUI prompts."""
+    from generator_settings import resolve_library_roots
+
     settings = read_generator_settings()
     if not settings.enabled:
         _log("Silent batch aborted: generator is disabled in settings", xbmc.LOGWARNING)
         return
-    folder = (target_path or settings.library_path or "").strip()
-    if not folder or not xbmcvfs.exists(folder):
+    roots = (
+        (target_path.strip(),)
+        if target_path.strip()
+        else resolve_library_roots(settings)
+    )
+    existing_roots = [r for r in roots if r and xbmcvfs.exists(r)]
+    if not existing_roots:
         _log(
-            f"Silent batch aborted: library folder missing or not found ({folder!r})",
+            f"Silent batch aborted: library folder missing or not found ({roots!r})",
             xbmc.LOGWARNING,
         )
         return
 
     monitor = xbmc.Monitor()
-    plan = collect_generation_candidates(
-        folder,
-        settings,
-        should_cancel=monitor.abortRequested,
-    )
-    candidates = plan.candidates
+    candidates: list[str] = []
+    seen: set[str] = set()
+    total_skipped = 0
+    for root in existing_roots:
+        plan = collect_generation_candidates(
+            root,
+            settings,
+            should_cancel=monitor.abortRequested,
+        )
+        total_skipped += plan.skipped
+        for media in plan.candidates:
+            if media not in seen:
+                seen.add(media)
+                candidates.append(media)
+
+    state_key = "|".join(existing_roots)
     if not candidates:
-        _log(f"Silent batch: nothing to generate under {folder} (skipped={plan.skipped})")
+        _log(f"Silent batch: nothing to generate under {state_key} (skipped={total_skipped})")
         return
 
     _log(
-        f"Silent batch starting: {len(candidates)} candidate(s) under {folder} "
-        f"(skipped={plan.skipped})"
+        f"Silent batch starting: {len(candidates)} candidate(s) across "
+        f"{len(existing_roots)} root(s) (skipped={total_skipped})"
     )
     succeeded = 0
     failed = 0
@@ -406,7 +423,7 @@ def _run_batch_silent(target_path: str = "") -> None:
         )
         if result:
             succeeded += 1
-            mark_completed(folder, settings, media_path)
+            mark_completed(state_key, settings, media_path)
         else:
             failed += 1
             if settings.stop_on_failure:
@@ -419,7 +436,7 @@ def _run_batch_silent(target_path: str = "") -> None:
             )
 
     _log(
-        f"Silent batch finished under {folder}: "
+        f"Silent batch finished under {state_key}: "
         f"succeeded={succeeded} failed={failed} total={len(candidates)}"
     )
 

@@ -272,7 +272,11 @@ def run_convert_bif_dialog(
         convert_batch_trickplay_to_bif,
         find_bif_for_media,
     )
-    from generator_settings import read_generator_settings, read_runtime_settings
+    from generator_settings import (
+        read_generator_settings,
+        read_runtime_settings,
+        resolve_library_roots,
+    )
     from library_path_browse import browse_library_folder
     from pillow_installer import ensure_pillow_loaded
     from trickplay_generator import iter_library_videos
@@ -296,26 +300,32 @@ def run_convert_bif_dialog(
         return
 
     gen_settings = read_generator_settings()
-    library_path = (target_path or gen_settings.library_path or "").strip()
+    roots = (target_path.strip(),) if target_path.strip() else resolve_library_roots(gen_settings)
+    library_path = roots[0] if roots else ""
 
     media_files: list[str] = []
-    scan_target = ""
+    scan_targets: list[str] = []
 
     if silent:
-        if not library_path or not xbmcvfs.exists(library_path):
+        scan_targets = [r for r in roots if r and xbmcvfs.exists(r)]
+        if not scan_targets:
             _log(
-                f"Silent convert_bif aborted: target path missing or not found ({library_path!r})",
+                f"Silent convert_bif aborted: target path missing or not found ({roots!r})",
                 xbmc.LOGWARNING,
             )
             return
-        scan_target = library_path
     else:
         options = [
             "Pick a movie or TV show folder",
             "Pick a single video file",
         ]
-        if library_path and xbmcvfs.exists(library_path):
-            options.append(f"Entire library folder ({library_path})")
+        if roots and any(xbmcvfs.exists(r) for r in roots):
+            label_root = (
+                f"{len(roots)} library folders"
+                if len(roots) > 1
+                else library_path
+            )
+            options.append(f"Entire library ({label_root})")
         else:
             options.append("Entire library folder (browse...)")
 
@@ -330,7 +340,7 @@ def run_convert_bif_dialog(
             )
             if not chosen_dir:
                 return
-            scan_target = chosen_dir
+            scan_targets = [chosen_dir]
         elif choice == 1:
             chosen_file = xbmcgui.Dialog().browse(
                 1,
@@ -344,15 +354,17 @@ def run_convert_bif_dialog(
             if not chosen_file:
                 return
             media_files = [str(chosen_file)]
-            scan_target = str(chosen_file)
+            scan_targets = [str(chosen_file)]
         else:
-            if not library_path or not xbmcvfs.exists(library_path):
+            existing_roots = [r for r in roots if r and xbmcvfs.exists(r)]
+            if not existing_roots:
                 chosen_dir = browse_library_folder(title, current=library_path)
                 if not chosen_dir:
                     return
-                library_path = chosen_dir
-            scan_target = library_path
+                existing_roots = [chosen_dir]
+            scan_targets = existing_roots
 
+    scan_target = ", ".join(scan_targets)
     runtime = read_runtime_settings()
     progress = None if silent else xbmcgui.DialogProgress()
     if progress is not None:
@@ -363,10 +375,12 @@ def run_convert_bif_dialog(
 
     if not media_files:
         try:
-            media_files = iter_library_videos(
-                scan_target,
-                should_cancel=_is_cancelled,
-            )
+            seen_media: set[str] = set()
+            for target in scan_targets:
+                for path in iter_library_videos(target, should_cancel=_is_cancelled):
+                    if path not in seen_media:
+                        seen_media.add(path)
+                        media_files.append(path)
         except Exception as exc:
             if progress is not None:
                 progress.close()
@@ -460,26 +474,36 @@ def run_cleanup_orphans_dialog(
     """Scan and remove orphaned .bif files and .trickplay folders without a matching video."""
     import os
     import xbmcvfs
-    from generator_settings import read_generator_settings
+    from generator_settings import read_generator_settings, resolve_library_roots
     from library_path_browse import browse_library_folder
-    from orphan_cleanup import delete_orphaned_sidecars, scan_orphaned_sidecars
+    from orphan_cleanup import (
+        OrphanScanResult,
+        delete_orphaned_sidecars,
+        scan_orphaned_sidecars,
+    )
 
     title = _ADDON.getLocalizedString(32303) or "Clean orphaned sidecars"
     gen_settings = read_generator_settings()
-    library_path = (target_path or gen_settings.library_path or "").strip()
+    roots = (target_path.strip(),) if target_path.strip() else resolve_library_roots(gen_settings)
+    library_path = roots[0] if roots else ""
 
     if silent:
-        if not library_path or not xbmcvfs.exists(library_path):
+        scan_targets = [r for r in roots if r and xbmcvfs.exists(r)]
+        if not scan_targets:
             _log(
-                f"Silent cleanup_orphans aborted: target path missing ({library_path!r})",
+                f"Silent cleanup_orphans aborted: target path missing ({roots!r})",
                 xbmc.LOGWARNING,
             )
             return
-        scan_target = library_path
     else:
         options = ["Pick a movie or TV show folder"]
-        if library_path and xbmcvfs.exists(library_path):
-            options.append(f"Entire library folder ({library_path})")
+        if roots and any(xbmcvfs.exists(r) for r in roots):
+            label_root = (
+                f"{len(roots)} library folders"
+                if len(roots) > 1
+                else library_path
+            )
+            options.append(f"Entire library ({label_root})")
         else:
             options.append("Entire library folder (browse...)")
         choice = xbmcgui.Dialog().select(title, options)
@@ -492,15 +516,17 @@ def run_cleanup_orphans_dialog(
             )
             if not chosen:
                 return
-            scan_target = chosen
+            scan_targets = [chosen]
         else:
-            if not library_path or not xbmcvfs.exists(library_path):
+            existing_roots = [r for r in roots if r and xbmcvfs.exists(r)]
+            if not existing_roots:
                 chosen = browse_library_folder(title, current=library_path)
                 if not chosen:
                     return
-                library_path = chosen
-            scan_target = library_path
+                existing_roots = [chosen]
+            scan_targets = existing_roots
 
+    scan_target = ", ".join(scan_targets)
     progress = None if silent else xbmcgui.DialogProgress()
     if progress is not None:
         progress.create(title, f"Scanning {scan_target}...")
@@ -512,11 +538,19 @@ def run_cleanup_orphans_dialog(
         if progress is not None:
             progress.update(0, f"Scanned {dirs} folder(s); {found} orphan(s) found...")
 
-    scan = scan_orphaned_sidecars(
-        scan_target,
-        should_cancel=_is_cancelled,
-        on_progress=_on_scan,
-    )
+    scan = OrphanScanResult()
+    for target in scan_targets:
+        part = scan_orphaned_sidecars(
+            target,
+            should_cancel=_is_cancelled,
+            on_progress=_on_scan,
+        )
+        scan.orphan_bifs.extend(part.orphan_bifs)
+        scan.orphan_trickplay_dirs.extend(part.orphan_trickplay_dirs)
+        scan.scanned_dirs += part.scanned_dirs
+        if part.cancelled:
+            scan.cancelled = True
+            break
     if progress is not None:
         progress.close()
 

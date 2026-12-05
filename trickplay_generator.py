@@ -18,6 +18,7 @@ import xbmcvfs
 from ffmpeg_tools import (
     close_process_pipes,
     resolve_generator_ffmpeg_tools,
+    subprocess_background_kwargs,
     subprocess_hide_window_kwargs,
 )
 from generator_extract_modes import (
@@ -492,7 +493,7 @@ def _run_subprocess_cancellable(
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
-            env=env, **subprocess_hide_window_kwargs(),
+            env=env, **subprocess_background_kwargs(),
         )
     except OSError as exc:
         return (-1, str(exc))

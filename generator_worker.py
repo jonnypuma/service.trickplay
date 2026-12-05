@@ -10,7 +10,12 @@ from enum import Enum
 import xbmc
 
 from generation_state import begin_or_update, load_completed, load_remaining, mark_completed
-from generator_settings import GeneratorSettings, read_generator_settings
+from generator_settings import (
+    GeneratorSettings,
+    is_within_schedule_window,
+    read_generator_settings,
+    resolve_library_roots,
+)
 from generator_status import GeneratorQueueSnapshot, write_queue_snapshot
 from library_recent import apply_recent_idle_filter
 from trickplay_generator import (
@@ -161,6 +166,8 @@ class GeneratorWorker:
         settings = read_generator_settings()
         if not settings.enabled or not settings.while_idle or not playback_idle:
             return
+        if not is_within_schedule_window(settings):
+            return
         if self.busy or self.queue_size > 0:
             return
 
@@ -201,8 +208,10 @@ class GeneratorWorker:
         settings = read_generator_settings()
         if not getattr(settings, "auto_convert_bif", False) or not playback_idle:
             return
-        root = (settings.library_path or "").strip()
-        if not root:
+        if not is_within_schedule_window(settings):
+            return
+        roots = resolve_library_roots(settings)
+        if not roots:
             return
         with self._lock:
             bif_busy = (
@@ -224,16 +233,17 @@ class GeneratorWorker:
                 from trickplay_resolver import trickplay_root_for_media
                 from vfs_paths import path_variants, vfs_is_dir
 
-                videos = iter_library_videos(root, should_cancel=self._should_cancel)
                 pending: list[str] = []
-                for media in videos:
-                    if find_bif_for_media(media, settings.tile_width):
-                        continue
-                    if any(
-                        vfs_is_dir(trickplay_root_for_media(v))
-                        for v in path_variants(media)
-                    ):
-                        pending.append(media)
+                for root in roots:
+                    videos = iter_library_videos(root, should_cancel=self._should_cancel)
+                    for media in videos:
+                        if find_bif_for_media(media, settings.tile_width):
+                            continue
+                        if any(
+                            vfs_is_dir(trickplay_root_for_media(v))
+                            for v in path_variants(media)
+                        ):
+                            pending.append(media)
                 self._bif_idle_candidates = pending
                 self._bif_idle_cursor = 0
             except Exception as exc:
@@ -286,32 +296,40 @@ class GeneratorWorker:
                 _log(f"Auto .bif convert error for {path}: {exc}", xbmc.LOGWARNING)
 
     def _refresh_idle_candidates(self, settings: GeneratorSettings) -> None:
-        root = settings.library_path
-        if not root:
+        roots = resolve_library_roots(settings)
+        if not roots:
             self._idle_candidates = []
             self._publish_status()
             return
 
-        remaining = load_remaining(root, settings, check_exists=True)
+        primary_root = roots[0]
+        state_key = "|".join(roots)
+        remaining = load_remaining(state_key, settings, check_exists=True)
         scanned = False
         if remaining:
             candidates = remaining
-            completed = load_completed(root, settings)
+            completed = load_completed(state_key, settings)
             _log(
                 f"Idle resume: {len(candidates)} remaining file(s) "
-                f"(skipped library scan) under {root}"
+                f"(skipped library scan) under {primary_root}"
             )
         else:
             scanned = True
-            candidates = collect_generation_candidates(root, settings).candidates
-            completed = load_completed(root, settings)
+            candidates = []
+            seen_candidates: set[str] = set()
+            for root in roots:
+                for path in collect_generation_candidates(root, settings).candidates:
+                    if path not in seen_candidates:
+                        seen_candidates.add(path)
+                        candidates.append(path)
+            completed = load_completed(state_key, settings)
             if completed:
                 before = len(candidates)
                 candidates = [path for path in candidates if path not in completed]
                 skipped = before - len(candidates)
                 if skipped:
                     _log(
-                        f"Idle resume: skipping {skipped} completed file(s) under {root}"
+                        f"Idle resume: skipping {skipped} completed file(s) under {primary_root}"
                     )
             if getattr(settings, "idle_recent_only", False):
                 days = max(int(getattr(settings, "idle_recent_days", 14) or 14), 1)
@@ -324,14 +342,14 @@ class GeneratorWorker:
                         f"{len(candidates)} remain from the last {days} day(s)"
                     )
 
-        begin_or_update(root, settings, completed, remaining=candidates)
+        begin_or_update(state_key, settings, completed, remaining=candidates)
         self._idle_candidates = candidates
         self._idle_scan_cursor = 0
         if settings.debug and self._idle_candidates:
             source = "queue" if not scanned else "scan"
             _log(
                 f"Idle {source} found {len(self._idle_candidates)} candidate(s) "
-                f"under {root}"
+                f"across {len(roots)} root(s)"
             )
         self._publish_status()
 
@@ -396,7 +414,9 @@ class GeneratorWorker:
                     should_cancel=self._should_cancel,
                 )
                 if result:
-                    mark_completed(settings.library_path, settings, path)
+                    roots = resolve_library_roots(settings)
+                    state_key = "|".join(roots) if roots else settings.library_path
+                    mark_completed(state_key, settings, path)
             except Exception as exc:  # pragma: no cover
                 with self._lock:
                     self._last_error = str(exc)

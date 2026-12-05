@@ -6,6 +6,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 
+## [9.7.0] - 2026-12-05
+
+### Added
+
+- **`.bif` validation & auto-repair** — `Validate & repair`
+  (`trickplay_validation.py`) now verifies `.bif` header magic, index offsets,
+  frame count, and first/last JPEG decodability; corrupt `.bif` files are
+  removed and fast-path re-converted from `.trickplay` sprites when available
+  (or regenerated).
+- **3-up filmstrip toggle in the universal skin snippet** — added
+  **Preview adjustment → Show 3-up filmstrip** (`Trickplay.ShowFilmstrip`) and
+  flanking dimmed previous/next frames (`id=94107` / `id=94108`) in
+  `DialogSeekBar-universal-dynamic.xml`.
+- **Multiple library roots & Kodi Video Library sources discovery** — added
+  **Additional library folders (semicolon-separated)** and
+  **Include all Kodi Video Library sources** (`Files.GetSources`) across idle
+  generation, `.bif` auto-conversion, validation/repair, orphan cleanup, and
+  silent batch runs.
+- **Quiet-hours schedule window & low CPU priority** — added optional
+  **Restrict idle work to quiet-hours window** (supports daytime and overnight
+  wrap-around windows such as `23` to `6`) and **Run generator at low CPU
+  priority** (`os.nice(10)` on Linux/CoreELEC, `BELOW_NORMAL_PRIORITY_CLASS`
+  on Windows).
+- **Linux / Docker local mount mapping** — added **Linux/Docker mount map
+  (`remote=local;...`)** in `vfs_paths.py` and `ffmpeg_media.py` so `nfs://`
+  and `smb://` URLs map directly to local container mount points for fast-seek
+  `ffmpeg` access without VFS piping.
+- **`.bif` & playback telemetry in Addon Status and Diagnostic Report** —
+  shows `Prefer .bif`, `auto-convert` status, active/last sidecar format
+  (`.bif (RAM)`, `.bif (disk)`, or `.trickplay (sprites)`), and average scrub
+  latency without exposing media paths or credentials.
+
 ## [9.6.0] - 2026-12-04
 
 ### Added

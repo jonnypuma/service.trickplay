@@ -552,6 +552,75 @@
                         </dependency>
                     </dependencies>
                 </setting>
+                <setting id="generator_extra_library_paths" type="string" label="32308" help="32309">
+                    <level>1</level>
+                    <default/>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="edit" format="string">
+                        <heading>32308</heading>
+                    </control>
+                </setting>
+                <setting id="generator_use_kodi_video_sources" type="boolean" label="32310" help="32311">
+                    <level>1</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="generator_schedule_enabled" type="boolean" label="32312" help="32313">
+                    <level>1</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="generator_schedule_start_hour" type="integer" label="32314" help="32315">
+                    <level>1</level>
+                    <default>2</default>
+                    <constraints>
+                        <minimum>0</minimum>
+                        <maximum>23</maximum>
+                        <step>1</step>
+                    </constraints>
+                    <control type="slider" format="integer">
+                        <heading>32314</heading>
+                    </control>
+                    <dependencies>
+                        <dependency type="visible">
+                            <condition setting="generator_schedule_enabled">true</condition>
+                        </dependency>
+                    </dependencies>
+                </setting>
+                <setting id="generator_schedule_end_hour" type="integer" label="32316" help="32317">
+                    <level>1</level>
+                    <default>7</default>
+                    <constraints>
+                        <minimum>0</minimum>
+                        <maximum>23</maximum>
+                        <step>1</step>
+                    </constraints>
+                    <control type="slider" format="integer">
+                        <heading>32316</heading>
+                    </control>
+                    <dependencies>
+                        <dependency type="visible">
+                            <condition setting="generator_schedule_enabled">true</condition>
+                        </dependency>
+                    </dependencies>
+                </setting>
+                <setting id="generator_low_priority" type="boolean" label="32318" help="32319">
+                    <level>2</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="generator_path_mount_map" type="string" label="32320" help="32321">
+                    <level>2</level>
+                    <default/>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="edit" format="string">
+                        <heading>32320</heading>
+                    </control>
+                </setting>
                 <setting id="generator_interval_ms" type="integer" label="32074" help="32075">
                     <level>2</level>
                     <default>10000</default>
@@ -719,6 +788,11 @@
                             <condition setting="show_timestamp">true</condition>
                         </dependency>
                     </dependencies>
+                </setting>
+                <setting id="show_filmstrip" type="boolean" label="32306" help="32307">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
                 </setting>
                 <setting id="preview_opacity" type="integer" label="32038" help="32039">
                     <level>0</level>

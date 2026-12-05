@@ -400,9 +400,10 @@ class BuildZipScriptTests(unittest.TestCase):
         import build_zip
 
         with tempfile.TemporaryDirectory() as tmp:
+            addon_id, version = build_zip.read_addon_metadata(REPO_ROOT)
             out = build_zip.build_addon_zip(REPO_ROOT, out_dir=Path(tmp))
             self.assertTrue(out.is_file())
-            self.assertEqual(out.name, "service.trickplay-9.6.0.zip")
+            self.assertEqual(out.name, f"{addon_id}-{version}.zip")
             with zipfile.ZipFile(out, "r") as zf:
                 self.assertIsNone(zf.testzip())
                 names = zf.namelist()

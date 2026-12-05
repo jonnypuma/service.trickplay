@@ -13,7 +13,11 @@ from collections.abc import Callable
 import xbmc
 import xbmcvfs
 
-from ffmpeg_tools import close_process_pipes, subprocess_hide_window_kwargs
+from ffmpeg_tools import (
+    close_process_pipes,
+    subprocess_background_kwargs,
+    subprocess_hide_window_kwargs,
+)
 from vfs_paths import vfs_is_file
 
 _NETWORK_URL_RE = re.compile(r"^(nfs|smb|smb2|smb3)://([^/]+)/(.+)$", re.IGNORECASE)
@@ -128,6 +132,12 @@ def _map_windows_unc(host: str, remote_path: str) -> str | None:
 
 
 def _map_network_url_to_local(path: str) -> str | None:
+    from vfs_paths import map_vfs_to_local_mount
+
+    explicit = map_vfs_to_local_mount(path)
+    if explicit:
+        return explicit
+
     match = _NETWORK_URL_RE.match(path.strip())
     if not match:
         return None
@@ -620,7 +630,7 @@ def extract_frames_via_pipe(
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            env=env, **subprocess_hide_window_kwargs(),
+            env=env, **subprocess_background_kwargs(),
         )
     except OSError as exc:
         _log(f"ffmpeg pipe extract failed to start for {media_path}: {exc}", xbmc.LOGWARNING)
@@ -720,7 +730,7 @@ def extract_frames_from_local_file(
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
-            env=env, **subprocess_hide_window_kwargs(),
+            env=env, **subprocess_background_kwargs(),
         )
     except OSError as exc:
         _log(

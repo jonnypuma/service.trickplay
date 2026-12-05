@@ -53,6 +53,13 @@ class GeneratorSettings:
     hw_decode_cuda: bool = False
     ffmpeg_path: str = ""
     library_path: str = ""
+    extra_library_paths: str = ""
+    use_kodi_video_sources: bool = False
+    schedule_enabled: bool = False
+    schedule_start_hour: int = 2
+    schedule_end_hour: int = 7
+    low_priority_subprocesses: bool = True
+    path_mount_map: str = ""
     tile_width: int = 320
     interval_ms: int = 10000
     grid: str = "10x10"
@@ -276,6 +283,27 @@ def _load_generator_settings() -> GeneratorSettings:
         ),
         ffmpeg_path=_setting_string("generator_ffmpeg_path", "", addon=addon).strip(),
         library_path=_setting_string("generator_library_path", "", addon=addon).strip(),
+        extra_library_paths=_setting_string(
+            "generator_extra_library_paths", "", addon=addon
+        ).strip(),
+        use_kodi_video_sources=_setting_bool(
+            "generator_use_kodi_video_sources", False, addon=addon
+        ),
+        schedule_enabled=_setting_bool(
+            "generator_schedule_enabled", False, addon=addon
+        ),
+        schedule_start_hour=min(
+            max(_setting_int("generator_schedule_start_hour", 2, addon=addon), 0), 23
+        ),
+        schedule_end_hour=min(
+            max(_setting_int("generator_schedule_end_hour", 7, addon=addon), 0), 23
+        ),
+        low_priority_subprocesses=_setting_bool(
+            "generator_low_priority", True, addon=addon
+        ),
+        path_mount_map=_setting_string(
+            "generator_path_mount_map", "", addon=addon
+        ).strip(),
         tile_width=runtime.preferred_width,
         interval_ms=max(_setting_int("generator_interval_ms", 10000, addon=addon), 1000),
         grid=resolve_grid_preset(preset, custom, "10x10"),
@@ -287,6 +315,98 @@ def _load_generator_settings() -> GeneratorSettings:
 
 def read_generator_settings() -> GeneratorSettings:
     return get_cached("generator", _load_generator_settings)
+
+
+def _split_multi_paths(raw: str) -> list[str]:
+    if not raw:
+        return []
+    parts: list[str] = []
+    for chunk in raw.replace("\r\n", "\n").replace("|", "\n").replace(";", "\n").split("\n"):
+        cleaned = chunk.strip()
+        if cleaned:
+            parts.append(cleaned)
+    return parts
+
+
+def _kodi_video_source_paths() -> list[str]:
+    import json
+    import urllib.parse
+
+    try:
+        import xbmc
+    except ImportError:
+        return []
+    cmd = json.dumps(
+        {
+            "jsonrpc": "2.0",
+            "method": "Files.GetSources",
+            "params": {"media": "video"},
+            "id": 1,
+        }
+    )
+    try:
+        resp = json.loads(xbmc.executeJSONRPC(cmd))
+    except (RuntimeError, TypeError, ValueError):
+        return []
+    sources = (resp.get("result") or {}).get("sources") or []
+    paths: list[str] = []
+    for entry in sources:
+        if not isinstance(entry, dict):
+            continue
+        raw_path = str(entry.get("file") or "").strip()
+        if not raw_path:
+            continue
+        if raw_path.lower().startswith("multipath://"):
+            body = raw_path[len("multipath://") :].strip("/")
+            for piece in body.split("/"):
+                decoded = urllib.parse.unquote(piece).strip()
+                if decoded:
+                    paths.append(decoded)
+        else:
+            paths.append(raw_path)
+    return paths
+
+
+def resolve_library_roots(settings: GeneratorSettings | None = None) -> tuple[str, ...]:
+    """Return deduplicated library root folders from settings and optional Kodi sources."""
+    cfg = settings if settings is not None else read_generator_settings()
+    candidates: list[str] = []
+    candidates.extend(_split_multi_paths(cfg.library_path))
+    candidates.extend(_split_multi_paths(getattr(cfg, "extra_library_paths", "")))
+    if getattr(cfg, "use_kodi_video_sources", False):
+        candidates.extend(_kodi_video_source_paths())
+    seen: set[str] = set()
+    unique: list[str] = []
+    for path in candidates:
+        key = path.rstrip("/\\").lower()
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        unique.append(path)
+    return tuple(unique)
+
+
+def is_within_schedule_window(
+    settings: GeneratorSettings | None = None,
+    *,
+    now_hour: int | None = None,
+) -> bool:
+    """True when idle generation / auto-convert is allowed at the current hour."""
+    cfg = settings if settings is not None else read_generator_settings()
+    if not getattr(cfg, "schedule_enabled", False):
+        return True
+    start = int(getattr(cfg, "schedule_start_hour", 2)) % 24
+    end = int(getattr(cfg, "schedule_end_hour", 7)) % 24
+    if start == end:
+        return True
+    if now_hour is None:
+        import time
+
+        now_hour = time.localtime().tm_hour
+    hour = int(now_hour) % 24
+    if start < end:
+        return start <= hour < end
+    return hour >= start or hour < end
 
 
 def save_generator_library_path(path: str) -> None:
