@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 
+## [9.8.0] - 2026-12-21
+
+### Changed
+
+- **`.bif` validation avoids full-file RAM preloads & frees RAM on stop** —
+  `parse_bif_index()` and `read_bif_frame_bytes()` now accept `preload_ram=False`
+  (used by `validate_bif_file()` so library validation reads only the header,
+  index, and first/last frame instead of downloading entire `.bif` files over
+  NFS), and `service.py` calls `clear_bif_ram_cache()` on playback stop.
+- **Modularized generator & Dolby Vision helpers** — extracted `dovi_tool`
+  discovery/probing/conversion from `hdr_tone_map.py` into `dovi_helper.py`
+  and frame-extraction strategies from `trickplay_generator.py` into
+  `generator_extractors.py` (with full backward-compatible re-exports).
+- **One-command release & Skippy repo packaging** — `scripts/build_zip.py` now
+  supports `--unversioned` (for GitHub Releases) and `--skippyrepo <dir>`
+  (builds the versioned zip into `zips/service.trickplay/`, prunes old zips,
+  and updates `addons.xml` + `addons.xml.md5`); added
+  `.github/workflows/release.yml` for automatic `v*` tag releases.
+
 ## [9.7.1] - 2026-12-05
 
 ### Fixed

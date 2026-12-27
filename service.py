@@ -347,6 +347,12 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
         self._skip_hiding_since = 0.0
         self.prefetch.cancel()
         end_decoded_tile_session()
+        try:
+            from bif_format import clear_bif_ram_cache
+
+            clear_bif_ram_cache()
+        except ImportError:
+            pass
         self._playback_block_reason = ""
         clear_trickplay_property(PROP_SUPPRESS_AFTER_SKIP)
         self.clear_preview_properties()

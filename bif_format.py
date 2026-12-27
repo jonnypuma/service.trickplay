@@ -161,6 +161,15 @@ def bif_is_warm(bif_path: str) -> bool:
         return bif_path in _BIF_DATA_CACHE
 
 
+is_bif_warm_in_ram = bif_is_warm
+
+
+def clear_bif_ram_cache() -> None:
+    """Release any preloaded raw .bif bytes from RAM (e.g. on playback stop)."""
+    with _BIF_CACHE_LOCK:
+        _BIF_DATA_CACHE.clear()
+
+
 def warm_bif_in_ram(bif_path: str) -> bool:
     """Load an entire .bif file (typically 5-15 MB) into RAM for <1ms scrubbing."""
     if not bif_path or not _file_exists(bif_path):
@@ -188,7 +197,11 @@ def _get_ram_bif_bytes(bif_path: str) -> bytes | None:
         return entry[2] if entry is not None else None
 
 
-def parse_bif_index(bif_path: str) -> BifIndex | None:
+def parse_bif_index(
+    bif_path: str,
+    *,
+    preload_ram: bool = True,
+) -> BifIndex | None:
     """Parse and cache the BIF header and frame offset table."""
     if not bif_path or not _file_exists(bif_path):
         return None
@@ -199,7 +212,7 @@ def parse_bif_index(bif_path: str) -> BifIndex | None:
             return cached[2]
 
     ram = _get_ram_bif_bytes(bif_path)
-    if ram is None and 0 < size <= _BIF_RAM_MAX_BYTES:
+    if preload_ram and ram is None and 0 < size <= _BIF_RAM_MAX_BYTES:
         if warm_bif_in_ram(bif_path):
             ram = _get_ram_bif_bytes(bif_path)
 
@@ -254,9 +267,14 @@ def parse_bif_index(bif_path: str) -> BifIndex | None:
     return index
 
 
-def read_bif_frame_bytes(bif_path: str, frame_index: int) -> bytes:
+def read_bif_frame_bytes(
+    bif_path: str,
+    frame_index: int,
+    *,
+    preload_ram: bool = True,
+) -> bytes:
     """Read raw JPEG bytes for ``frame_index`` directly from RAM or .bif file."""
-    index = parse_bif_index(bif_path)
+    index = parse_bif_index(bif_path, preload_ram=preload_ram)
     if index is None or index.frame_count <= 0:
         return b""
     clamped = max(0, min(int(frame_index), index.frame_count - 1))

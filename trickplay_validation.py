@@ -324,7 +324,7 @@ def validate_bif_file(bif_path: str) -> tuple[bool, str, int]:
     """Verify a .bif archive's header, index, and first/last JPEG frames."""
     from bif_format import parse_bif_index, read_bif_frame_bytes
 
-    index = parse_bif_index(bif_path)
+    index = parse_bif_index(bif_path, preload_ram=False)
     if index is None or index.frame_count <= 0:
         return False, "invalid or empty .bif header/index", 0
 
@@ -333,7 +333,7 @@ def validate_bif_file(bif_path: str) -> tuple[bool, str, int]:
     )
     use_pillow = ensure_pillow_loaded()
     for frame_idx in check_indices:
-        raw = read_bif_frame_bytes(bif_path, frame_idx)
+        raw = read_bif_frame_bytes(bif_path, frame_idx, preload_ram=False)
         if not raw or len(raw) < 4 or not raw.startswith(b"\xff\xd8"):
             return False, f"corrupt .bif frame {frame_idx}", index.frame_count
         if use_pillow:
