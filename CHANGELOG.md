@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 
+## [9.8.1] - 2026-12-28
+
+### Fixed
+
+- **Preview jumping back after a skip** — once Kodi has carried out a step,
+  `Player.SeekTime` falls back to the old playing time until the first new
+  frame, and the preview picture, time and position went back with it (and could
+  stay there for the whole hold time). The target reported by `onPlayBackSeek`
+  now wins until the playing time has caught up. This also covers a second skip
+  while paused, a jump right after a step, hold time `0` (follow playhead),
+  slow network skips and Kodi's "skip delay: none".
+- **Preview not following a new step** — a step pressed more than two seconds
+  after the previous skip showed no new preview until it was carried out; a
+  waiting step is now read from `Player.SeekStepSize`.
+- **Preview at the wrong place after a step pressed right behind another skip** —
+  such a step was counted from the old playing time, and Kodi sometimes drops it
+  without saying so. The preview now counts from the place the film is going to,
+  and moves back to where the film is when the step was dropped.
+
 ## [9.8.0] - 2026-12-21
 
 ### Changed

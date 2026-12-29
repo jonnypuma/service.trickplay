@@ -7,6 +7,9 @@ import time
 from generator_settings import read_runtime_settings
 
 SEEK_HOLD_INDEFINITE = float("inf")
+# After OnSeek its target outranks the playing time for this long: Kodi keeps
+# reporting the old place until the first new frame.
+SEEK_SETTLE_SEC = 2.0
 
 
 class PreviewHoldMixin:
@@ -40,6 +43,8 @@ class PreviewHoldMixin:
             return True
         if not svc.xbmc.getCondVisibility("Player.Seeking"):
             return False
+        # Executed, but no OnSeek (yet): the target is unknown, and the playing
+        # time is still the old one. Leave the preview as it is.
         if self.committed_seek_at <= 0.0:
-            return True
-        return time.monotonic() - self.committed_seek_at < 2.0
+            return False
+        return time.monotonic() - self.committed_seek_at < SEEK_SETTLE_SEC

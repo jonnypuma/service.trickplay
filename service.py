@@ -49,7 +49,7 @@ from skin_profiles import (
     profile_summary,
     setting_skin_profile_override,
 )
-from preview_hold import PreviewHoldMixin
+from preview_hold import SEEK_SETTLE_SEC, PreviewHoldMixin
 from skippy_suppress import PROP_SUPPRESS_AFTER_SKIP, SkippySuppressMixin
 
 HOME_WINDOW = xbmcgui.Window(10000)
@@ -62,6 +62,17 @@ POLL_MS_PLAYBACK_IDLE = 300
 POLL_MS_MIN = 25
 POLL_MS_MAX = 250
 PLAYBACK_SCRUB_GUARD_SEC = 3.0
+# Longest wait for a slow (network) skip whose playing time still runs on from
+# the old place.
+SEEK_LAND_MAX_SEC = 10.0
+# Player.Seeking still on this long after OnSeek: Kodi is carrying the step out.
+# For a step it drops, it switches off within a few milliseconds.
+SEEK_ACCEPTED_SEC = 0.3
+# Kodi can drop a step for two seconds after it finished the last seek, which can
+# itself take a second or more.
+EARLY_STEP_SEC = 3.5
+# A dropped step leaves the film where it was; give a real one time to land.
+SEEK_DROPPED_SEC = 0.5
 EPISODE_PRECROP_IDLE_SEC = 1.5
 LAST_TILE_REFINE_IDLE_SEC = 2.0
 
@@ -189,8 +200,15 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
         self.was_seeking = False
         self.preview_active = False
         self.preview_visible = False
+        # Target of the last executed seek, kept while Player.Time and
+        # Player.SeekTime can still report the place before it; else -1.
         self.committed_seek_second = -1
         self.committed_seek_at = 0.0
+        self._committed_from_second = -1
+        # The target is of a step so soon after the last seek that Kodi may drop
+        # it: carried out before ("landing") or after ("landed") that seek landed.
+        self._early_step = ""
+        self._last_step_seconds = 0
         self.last_play_time = -1
         self.playback_started_at = 0.0
         self.cached_duration = 0
@@ -297,10 +315,10 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
         self.clear_preview_properties()
 
     def clear_preview_properties(self) -> None:
+        # The committed target stays: a seek can be executed before the seek bar
+        # is open, and the preview must not start at the old place then.
         self.preview.hide_preview()
         self.preview_visible = False
-        self.committed_seek_second = -1
-        self.committed_seek_at = 0.0
         for prop in (
             PROP_TILE,
             PROP_COL,
@@ -321,8 +339,7 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
         self.was_seeking = False
         self.preview_active = False
         self.preview_visible = False
-        self.committed_seek_second = -1
-        self.committed_seek_at = 0.0
+        self._forget_committed_seek()
         self.last_play_time = -1
         self.playback_started_at = 0.0
         self.cached_duration = 0
@@ -835,7 +852,7 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             f"Seek UI warm at {play_seconds}s -> index {lookup.thumb_index}"
         )
 
-    def on_playback_seek(self, time_ms: int) -> None:
+    def on_playback_seek(self, time_ms: int, offset_ms: int = 0) -> None:
         """Authoritative seek target from Kodi; survives SeekTime label flicker."""
         if not self._preview_allowed():
             return
@@ -843,6 +860,7 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
 
         # First seek while Skippy.Skipping is set = segment skip landing (keep hidden).
         if self._skippy_skipping_set() and self._skip_landing_second < 0:
+            self._forget_committed_seek()
             self._note_skip_landing(target_second)
             if self.preview_active or self.preview_visible:
                 self._clear_preview_session("Skippy skip")
@@ -854,15 +872,43 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             target_second=target_second,
             allow_seek_clear=True,
         ):
+            self._forget_committed_seek()
             if self.preview_active or self.preview_visible:
                 self._clear_preview_session("Skippy skip")
             return
 
+        play_seconds = _player_time_seconds(self.player)
+        # The playing time Kodi counted from. By now the player may have moved on.
+        from_second = (
+            max(int((time_ms - offset_ms) / 1000), 0) if offset_ms else play_seconds
+        )
+        step_seconds, self._last_step_seconds = self._last_step_seconds, 0
+        seen_waiting = (
+            step_seconds != 0 and abs(offset_ms - step_seconds * 1000) < 1000
+        )
+        # Steps are whole seconds; a jump to a fixed time is not, as it is counted
+        # from the exact playing time.
+        is_step = seen_waiting or (offset_ms != 0 and offset_ms % 1000 == 0)
+        self._early_step = ""
+        # The last OnSeek can have come in late, so allow for more time in between.
+        if is_step and self._playing_time_is_old(from_second, slack=3):
+            self._early_step = "landing"
+            # Kodi counts the reported target from the old playing time, but steps
+            # on from the last target.
+            if seen_waiting or xbmc.getCondVisibility("Player.Seeking"):
+                target_second = max(
+                    self.committed_seek_second + int(offset_ms / 1000), 0
+                )
+        elif is_step and (
+            self.committed_seek_at > 0.0
+            and time.monotonic() - self.committed_seek_at < EARLY_STEP_SEC
+        ):
+            self._early_step = "landed"
         self.committed_seek_second = target_second
         self.committed_seek_at = time.monotonic()
+        self._committed_from_second = from_second
         _debug(f"Seek event -> {target_second}s")
 
-        play_seconds = _player_time_seconds(self.player)
         user_seek = (
             xbmc.getCondVisibility(
                 "Player.Seeking | !String.IsEmpty(Player.SeekNumeric)"
@@ -884,19 +930,77 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             target_second, high_priority=True, force=True
         )
 
+    def on_playback_seek_chapter(self) -> None:
+        """A chapter skip gives no time; an earlier target must not outlive it."""
+        self._forget_committed_seek()
+
+    def _forget_committed_seek(self) -> None:
+        self.committed_seek_second = -1
+        self.committed_seek_at = 0.0
+        self._committed_from_second = -1
+        self._early_step = ""
+        self._last_step_seconds = 0
+
+    def _playing_time_is_old(self, play_seconds: int, slack: int = 1) -> bool:
+        """True while the playing time still runs on from before the last seek."""
+        if self.committed_seek_second < 0:
+            return False
+        age = time.monotonic() - self.committed_seek_at
+        return (
+            age < SEEK_LAND_MAX_SEC
+            and -1 <= play_seconds - self._committed_from_second <= age + slack
+            and abs(play_seconds - self.committed_seek_second) > 2
+        )
+
+    def _settle_committed_seek(self, play_seconds: int) -> None:
+        """Drop the committed target once the playing time can be trusted again."""
+        if (
+            time.monotonic() - self.committed_seek_at >= SEEK_SETTLE_SEC
+            and not self._playing_time_is_old(play_seconds)
+        ):
+            self.committed_seek_second = -1
+            self._early_step = ""
+
+    def _correct_early_step(self, play_seconds: int) -> None:
+        """Move the preview to where the film is if Kodi dropped the step."""
+        if not self._early_step:
+            return
+        age = time.monotonic() - self.committed_seek_at
+        if xbmc.getCondVisibility("Player.Seeking"):
+            if age >= SEEK_ACCEPTED_SEC:
+                self._early_step = ""
+            return
+        if abs(play_seconds - self.committed_seek_second) <= 2:
+            return
+        if self._playing_time_is_old(play_seconds) and (
+            self._early_step == "landing" or age < SEEK_DROPPED_SEC
+        ):
+            return
+        _debug(f"Early step: film is at {play_seconds}s")
+        self.committed_seek_second = play_seconds
+        # The film has moved, so no later playing time is an old one.
+        self._committed_from_second = play_seconds
+        if self.preview_visible:
+            self.update_preview(play_seconds, seeking=True)
+
+    def _pending_step_seconds(self) -> int:
+        """Step that Kodi still has to carry out (0 = none).
+
+        Player.SeekTime is playing time + this step. Kodi drops the step in the
+        moment it executes the seek, while the playing time stays at the old
+        place until the first new frame, so SeekTime alone cannot be trusted.
+        """
+        label = xbmc.getInfoLabel("Player.SeekStepSize") or ""
+        seconds = _parse_time_label(label.lstrip("+-"))
+        return -seconds if label.startswith("-") else seconds
+
     def _seek_target_seconds(self, play_seconds: int) -> int:
+        if self.committed_seek_second >= 0:
+            return self.committed_seek_second
+
         seek_seconds = _parse_time_label(xbmc.getInfoLabel("Player.SeekTime"))
-        if seek_seconds > 0 and abs(seek_seconds - play_seconds) >= 1:
-            return seek_seconds
         if seek_seconds > 0:
             return seek_seconds
-
-        now = time.monotonic()
-        if (
-            self.committed_seek_second >= 0
-            and now - self.committed_seek_at < 2.0
-        ):
-            return self.committed_seek_second
 
         if (
             self.was_seeking
@@ -1030,12 +1134,29 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
 
     def _is_scrubbing(self) -> tuple[bool, int]:
         play_seconds = _player_time_seconds(self.player)
+        # Read once: Kodi can carry the step out at any moment.
+        step_seconds = self._pending_step_seconds()
+        if step_seconds:
+            self._last_step_seconds = step_seconds
 
         if xbmc.getCondVisibility("!String.IsEmpty(Player.SeekNumeric)"):
             return True, self._seek_target_seconds(play_seconds)
 
-        if xbmc.getCondVisibility("Player.Seeking") and self._explicit_seek_active():
+        seeking = xbmc.getCondVisibility("Player.Seeking")
+        if seeking and not step_seconds and self._last_step_seconds:
+            # Carried out, but OnSeek is still on its way: the target known here
+            # is the one before. Leave the preview as it is.
+            return False, play_seconds
+
+        if step_seconds or (seeking and self._explicit_seek_active()):
             if not self._scrub_guard_active() or self._seek_ui_visible():
+                if step_seconds:
+                    # Kodi steps on from where the last seek lands, also when
+                    # the playing time does not show that yet.
+                    start = play_seconds
+                    if self._playing_time_is_old(play_seconds):
+                        start = self.committed_seek_second
+                    return True, max(start + step_seconds, 0)
                 return True, self._seek_target_seconds(play_seconds)
 
         if not xbmc.getCondVisibility("Player.Paused"):
@@ -1045,6 +1166,14 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             return False, play_seconds
 
         if self._scrub_guard_active():
+            return False, play_seconds
+
+        # Paused skip that was just carried out; the picture is still the old one.
+        if self.committed_seek_second >= 0:
+            return True, self.committed_seek_second
+
+        # A step that no poll has seen waiting, OnSeek on its way.
+        if seeking:
             return False, play_seconds
 
         seek_label = xbmc.getInfoLabel("Player.SeekTime")
@@ -1160,6 +1289,8 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
         self._maybe_prompt_preview_tools_install()
 
         play_seconds = _player_time_seconds(self.player)
+        self._correct_early_step(play_seconds)
+        self._settle_committed_seek(play_seconds)
         if not xbmc.getCondVisibility("Player.Paused"):
             self.last_play_time = play_seconds
 
@@ -1259,7 +1390,12 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             if self._preview_follows_playhead() and not xbmc.getCondVisibility(
                 "Player.Paused"
             ):
-                if self.update_preview(play_seconds, seeking=False):
+                follow_second = (
+                    self.committed_seek_second
+                    if self.committed_seek_second >= 0
+                    else play_seconds
+                )
+                if self.update_preview(follow_second, seeking=False):
                     self._set_preview_visible(True)
                 self.preview.refresh_placement_if_needed()
             else:
@@ -1368,7 +1504,10 @@ class KodiPlayer(xbmc.Player):
         self._on_playback_stopped()
 
     def onPlayBackSeek(self, time_ms: int, seek_offset: int) -> None:
-        self.service.on_playback_seek(time_ms)
+        self.service.on_playback_seek(time_ms, seek_offset)
+
+    def onPlayBackSeekChapter(self, chapter: int) -> None:
+        self.service.on_playback_seek_chapter()
 
     def _on_playback_stopped(self) -> None:
         self._is_playing_video = False
