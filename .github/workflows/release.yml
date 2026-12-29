@@ -22,11 +22,12 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install --upgrade pip pytest pillow
 
-      - name: Run unit tests
-        run: pytest -q
-
+      # Before the tests: they leave files in the checkout that must not be in the ZIP.
       - name: Build unversioned release ZIP
         run: python scripts/build_zip.py --unversioned --out-dir dist
+
+      - name: Run unit tests
+        run: pytest -q
 
       - name: Publish GitHub Release
         env:
