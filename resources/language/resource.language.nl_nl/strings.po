@@ -1060,3 +1060,39 @@ msgstr "Hervatten"
 msgctxt "#32268"
 msgid "Rescan library"
 msgstr "Bibliotheek opnieuw scannen"
+
+msgctxt "#32322"
+msgid "Jellyfin streams"
+msgstr "Jellyfin-streams"
+
+msgctxt "#32323"
+msgid "Load previews from the Jellyfin server"
+msgstr "Voorbeelden laden van de Jellyfin-server"
+
+msgctxt "#32324"
+msgid "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set."
+msgstr "Voor video’s die een Jellyfin-server streamt, bijvoorbeeld met de Jellyfin-add-on in Add-on Mode: laad de trickplay-afbeeldingen van die server. De stream heeft zijn eigen aanmelding, dus verder hoeft niets te worden ingesteld."
+
+msgctxt "#32325"
+msgid "Server address (optional)"
+msgstr "Serveradres (optioneel)"
+
+msgctxt "#32326"
+msgid "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only."
+msgstr "Alleen nodig voor Jellyfin-streams zonder eigen aanmelding. Voorbeeld: http://192.168.1.10:8096. De API-sleutel wordt alleen naar deze server gestuurd."
+
+msgctxt "#32327"
+msgid "API key (optional)"
+msgstr "API-sleutel (optioneel)"
+
+msgctxt "#32328"
+msgid "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above."
+msgstr "Maak er een in het Jellyfin-dashboard onder API-sleutels. Hij wordt alleen gebruikt met het serveradres hierboven."
+
+msgctxt "#32329"
+msgid "Tile copy limit (MB)"
+msgstr "Limiet tegelkopieën (MB)"
+
+msgctxt "#32330"
+msgid "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited."
+msgstr "Maximale schijfruimte voor de lokale kopieën van de voorbeeldtegels (standaard 300 MB). Wordt opgeruimd nadat een video is afgelopen: de langst niet gebruikte kopieën gaan eerst weg. 0 = onbeperkt."

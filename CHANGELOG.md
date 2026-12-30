@@ -6,6 +6,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 
+## [9.9.0] - 2026-12-30
+
+### Added
+
+- **Previews for videos streamed by a Jellyfin server** (issue 1) — for example
+  with the Jellyfin add-on in Add-on Mode, also from outside your network: the
+  trickplay images are loaded from the server that streams the video. The server,
+  the video and the sign-in are read from the stream address, so there is nothing
+  to set up. Works with several versions of a film and with transcoded streams;
+  the server must have made trickplay images for the library.
+- **General → Jellyfin streams** — a switch for this (on by default), and an
+  optional server address and API key for Jellyfin streams without a sign-in of
+  their own. The key is sent to that server only.
+- **Prefetch → Tile copy limit (MB)** — the most disk space the local copies of
+  the preview tiles may take, 300 MB by default, 0 for no limit.
+
+### Fixed
+
+- **Tile copies that were never cleaned up** — the add-on keeps a local copy of
+  every preview tile, and only "Clear preview cache" removed them, so the folder
+  kept growing. The copies used longest ago are now removed in the background,
+  when the add-on starts and after a video ends.
+
+- **Old pictures after making new trickplay images** — a tile copy from an earlier
+  time was used again without looking at the original, so a video could keep its
+  old previews. The size and date of the original are now checked once for every
+  video, and a changed or incomplete copy is made again. Stored previews are made
+  again once after this update, as some may have been cut from an old copy.
+
+### Security
+
+- **Stream addresses in the log** — the add-on wrote the full address of a stream
+  to `kodi.log`, including a Jellyfin access token or an IPTV login. It only
+  writes the server name now, and leaves `user:password@` out of share addresses.
+  Kodi itself still logs stream addresses, so look through a log before sharing it.
+
 ## [9.8.1] - 2026-12-28
 
 ### Fixed

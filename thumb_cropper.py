@@ -18,10 +18,15 @@ import xbmc
 import xbmcvfs
 
 from ffmpeg_tools import subprocess_hide_window_kwargs
+from jellyfin_tiles import (
+    download_tile as download_jellyfin_tile,
+    is_tile_url as is_jellyfin_tile_url,
+)
 from pillow_installer import ensure_pillow_loaded
-from vfs_paths import local_path as _local_path
+from vfs_paths import local_path as _local_path, redact_addresses
 
-CACHE_VERSION = "v4"
+# v5: v4 previews may have been cut from an outdated tile copy.
+CACHE_VERSION = "v5"
 CACHE_DIR = xbmcvfs.translatePath(
     "special://profile/addon_data/service.trickplay/thumbs/"
 )
@@ -72,6 +77,9 @@ _prepared_temp_tiles: dict[str, tuple[str, float, int]] = {}
 _prepared_temp_lock = threading.Lock()
 _tile_copy_locks: dict[str, threading.Lock] = {}
 _tile_copy_locks_guard = threading.Lock()
+# File names of the copies that belong to the video that is playing.
+_tiles_in_use: frozenset[str] = frozenset()
+_tiles_in_use_lock = threading.Lock()
 
 # Short-lived tile stat cache to avoid repeated VFS stats during prefetch/scrub.
 _tile_fingerprint_cache: dict[str, tuple[float, int, float]] = {}
@@ -115,7 +123,7 @@ def _live_dir() -> str:
 
 
 def _log(message: str, level=xbmc.LOGINFO) -> None:
-    xbmc.log(f"[service.trickplay] {message}", level)
+    xbmc.log(f"[service.trickplay] {redact_addresses(message)}", level)
 
 
 def _record_latency(stage: str, started: float) -> None:
@@ -261,20 +269,17 @@ def _touch_cached_file(path: str) -> None:
         pass
 
 
-def prune_thumb_cache(max_mb: int) -> int:
-    """Drop oldest cached thumbs until total size is under max_mb. 0 = unlimited."""
-    if max_mb <= 0:
-        return 0
-
-    local_dir = _local_path(CACHE_DIR)
+def _jpg_files_oldest_first(directory: str) -> list[tuple[float, int, str]]:
+    """(mtime, size, path) of the JPEG files in a folder, not in its subfolders."""
+    local_dir = _local_path(directory)
     if not local_dir or not os.path.isdir(local_dir):
-        return 0
+        return []
 
     entries: list[tuple[float, int, str]] = []
     try:
         names = os.listdir(local_dir)
     except OSError:
-        return 0
+        return []
 
     for name in names:
         if not name.endswith(".jpg"):
@@ -285,11 +290,16 @@ def prune_thumb_cache(max_mb: int) -> int:
             entries.append((stat.st_mtime, stat.st_size, path))
         except OSError:
             continue
+    entries.sort(key=lambda item: item[0])
+    return entries
 
-    if not entries:
+
+def prune_thumb_cache(max_mb: int) -> int:
+    """Drop oldest cached thumbs until total size is under max_mb. 0 = unlimited."""
+    if max_mb <= 0:
         return 0
 
-    entries.sort(key=lambda item: item[0])
+    entries = _jpg_files_oldest_first(CACHE_DIR)
     total = sum(size for _, size, _ in entries)
     limit = max_mb * 1024 * 1024
     removed = 0
@@ -304,6 +314,73 @@ def prune_thumb_cache(max_mb: int) -> int:
     if removed:
         _clear_memory_cache_index()
     return removed
+
+
+def set_tiles_in_use(tile_paths) -> None:
+    """Name the tiles of the video that is playing; their copies are not removed."""
+    global _tiles_in_use
+    names = frozenset(f"{_temp_digest(path)}.jpg" for path in tile_paths)
+    with _tiles_in_use_lock:
+        _tiles_in_use = names
+
+
+def end_tile_copy_session() -> None:
+    """Forget the tiles of the last video, so the next one checks its originals again."""
+    set_tiles_in_use(())
+    with _prepared_temp_lock:
+        _prepared_temp_tiles.clear()
+    _tile_fingerprint_cache.clear()
+
+
+def _remove_tile_copy(path: str, mtime: float) -> bool:
+    """Remove one tile copy, unless it is in use or was used since it was listed."""
+    name = os.path.basename(path)
+    # No lock for this tile means nothing asked for it yet; holding the guard keeps
+    # it that way. A lock that is taken means it is being copied right now.
+    with _tile_copy_locks_guard, _tiles_in_use_lock:
+        lock = _tile_copy_locks.get(os.path.splitext(name)[0])
+        if name in _tiles_in_use:
+            return False
+        if lock is not None and not lock.acquire(blocking=False):
+            return False
+        try:
+            if os.stat(path).st_mtime != mtime:
+                return False
+            os.remove(path)
+            return True
+        except OSError:
+            return False
+        finally:
+            if lock is not None:
+                lock.release()
+
+
+def prune_tile_copies(max_mb: int) -> int:
+    """Drop the tile copies used longest ago until the rest fits. 0 = unlimited."""
+    if max_mb <= 0:
+        return 0
+
+    entries = _jpg_files_oldest_first(TEMP_DIR)
+    total = sum(size for _, size, _ in entries)
+    limit = max_mb * 1024 * 1024
+    removed: set[str] = set()
+    freed = 0
+    for mtime, size, path in entries:
+        if total - freed <= limit:
+            break
+        if _remove_tile_copy(path, mtime):
+            removed.add(os.path.basename(path))
+            freed += size
+    if removed:
+        with _prepared_temp_lock:
+            for tile_path, (local, _, _) in list(_prepared_temp_tiles.items()):
+                if os.path.basename(local) in removed:
+                    del _prepared_temp_tiles[tile_path]
+        _log(
+            f"Removed {len(removed)} old tile copy(ies), {freed // (1024 * 1024)} MB; "
+            f"{(total - freed) // (1024 * 1024)} MB left (limit {max_mb} MB)"
+        )
+    return len(removed)
 
 
 def _clear_memory_cache_index() -> None:
@@ -1007,6 +1084,21 @@ def has_prepared_temp_copy(tile_path: str) -> bool:
         return tile_path in _prepared_temp_tiles
 
 
+def _temp_digest(tile_path: str) -> str:
+    return hashlib.sha1(tile_path.encode("utf-8", errors="ignore")).hexdigest()
+
+
+def _copy_is_current(local: str, mtime: float, size: int) -> bool:
+    """False when the original has changed since this copy was made or last used."""
+    if mtime <= 0 and size <= 0:
+        return True  # the original cannot be read; the copy is all there is
+    try:
+        copy = os.stat(local)
+    except OSError:
+        return False
+    return (size <= 0 or copy.st_size == size) and mtime <= copy.st_mtime + 1.0
+
+
 def temp_tile_copy(tile_path: str) -> str | None:
     """Copy a sprite JPG to local temp storage for reliable probing and cropping."""
     if not tile_path:
@@ -1017,9 +1109,10 @@ def temp_tile_copy(tile_path: str) -> str | None:
 
     cached_local = _prepared_temp_hit(tile_path, mtime, size)
     if cached_local:
+        _touch_cached_file(cached_local)
         return cached_local
 
-    digest = hashlib.sha1(tile_path.encode("utf-8", errors="ignore")).hexdigest()
+    digest = _temp_digest(tile_path)
     temp_path = os.path.join(TEMP_DIR, f"{digest}.jpg")
     lock = _lock_for_temp_digest(digest)
     with lock:
@@ -1029,6 +1122,21 @@ def temp_tile_copy(tile_path: str) -> str | None:
 
         if _has_file_content(temp_path):
             local = _local_path(temp_path)
+            if _copy_is_current(local, mtime, size):
+                _touch_cached_file(local)
+                _remember_prepared_temp(tile_path, local, mtime, size)
+                return local
+            try:
+                os.remove(local)
+            except OSError:
+                pass  # still open somewhere; copying overwrites it
+
+        if is_jellyfin_tile_url(tile_path):
+            started = time.perf_counter()
+            local = _local_path(temp_path)
+            if not download_jellyfin_tile(tile_path, local):
+                return None
+            _record_latency("tile_copy", started)
             _remember_prepared_temp(tile_path, local, mtime, size)
             return local
 
@@ -1061,6 +1169,10 @@ def _source_fingerprint(tile_path: str) -> tuple[float, int]:
     if prepared is not None:
         _local, mtime, size = prepared
         return mtime, size
+
+    if is_jellyfin_tile_url(tile_path):
+        # The address changes with the tiles; there is nothing to ask the server.
+        return 0.0, 0
 
     try:
         stat_obj = xbmcvfs.Stat(tile_path)

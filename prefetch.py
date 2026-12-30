@@ -30,7 +30,11 @@ from trickplay_resolver import (
     lookup_by_index,
     lookup_thumbnail,
 )
-from vfs_paths import is_remote_vfs_url, local_path as _vfs_local_path
+from vfs_paths import (
+    is_remote_vfs_url,
+    local_path as _vfs_local_path,
+    redact_addresses,
+)
 
 MAX_TILE_ENQUEUE = 20
 # Cap idle whole-tile floods so NFS sprite copies do not starve scrub crops.
@@ -76,7 +80,7 @@ def _cache_key(lookup: TrickplayLookup) -> ThumbCacheKey:
 
 
 def _log(message: str, level=xbmc.LOGINFO) -> None:
-    xbmc.log(f"[service.trickplay] {message}", level)
+    xbmc.log(f"[service.trickplay] {redact_addresses(message)}", level)
 
 
 def _max_thumb_index(resolution: TrickplayResolution) -> int:

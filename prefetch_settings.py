@@ -17,6 +17,7 @@ MIN_RADIUS_SECONDS = 15
 MAX_RADIUS_SECONDS = 300
 PLAYBACK_INDEX_CAP = 12
 DEFAULT_CACHE_MAX_MB = 1000
+DEFAULT_TILE_COPY_MAX_MB = 300
 DEFAULT_CROP_RAM_MAX_MB = 64
 MAX_CROP_RAM_MAX_MB = 256
 DEFAULT_DECODED_TILE_RAM_MAX = 24
@@ -46,6 +47,7 @@ class PrefetchSettings:
     radius_seconds: int = DEFAULT_RADIUS_SECONDS
     max_queue: int = 48
     cache_max_mb: int = DEFAULT_CACHE_MAX_MB
+    tile_copy_max_mb: int = DEFAULT_TILE_COPY_MAX_MB
     cache_jpeg_quality: int = 90
     decoded_tile_ram_max: int = DEFAULT_DECODED_TILE_RAM_MAX
     crop_ram_max_mb: int = DEFAULT_CROP_RAM_MAX_MB
@@ -148,6 +150,9 @@ def _load_prefetch_settings() -> PrefetchSettings:
         max_queue=max(_setting_int("prefetch_max_queue", 48, addon=addon), 8),
         cache_max_mb=max(
             _setting_int("cache_max_mb", DEFAULT_CACHE_MAX_MB, addon=addon), 0
+        ),
+        tile_copy_max_mb=max(
+            _setting_int("tile_copy_max_mb", DEFAULT_TILE_COPY_MAX_MB, addon=addon), 0
         ),
         cache_jpeg_quality=quality,
         decoded_tile_ram_max=decoded_ram,

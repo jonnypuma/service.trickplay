@@ -1060,3 +1060,39 @@ msgstr "Riprendi"
 msgctxt "#32268"
 msgid "Rescan library"
 msgstr "Scansiona di nuovo la libreria"
+
+msgctxt "#32322"
+msgid "Jellyfin streams"
+msgstr "Streaming Jellyfin"
+
+msgctxt "#32323"
+msgid "Load previews from the Jellyfin server"
+msgstr "Carica le anteprime dal server Jellyfin"
+
+msgctxt "#32324"
+msgid "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set."
+msgstr "Per i video trasmessi da un server Jellyfin, ad esempio con l’add-on Jellyfin in Add-on Mode: carica le immagini trickplay da quel server. Lo streaming contiene già il proprio accesso, quindi non serve impostare altro."
+
+msgctxt "#32325"
+msgid "Server address (optional)"
+msgstr "Indirizzo del server (facoltativo)"
+
+msgctxt "#32326"
+msgid "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only."
+msgstr "Serve solo per gli streaming Jellyfin senza un proprio accesso. Esempio: http://192.168.1.10:8096. La chiave API viene inviata solo a questo server."
+
+msgctxt "#32327"
+msgid "API key (optional)"
+msgstr "Chiave API (facoltativa)"
+
+msgctxt "#32328"
+msgid "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above."
+msgstr "Si crea nel pannello di controllo di Jellyfin, in Chiavi API. Viene usata solo con l’indirizzo del server qui sopra."
+
+msgctxt "#32329"
+msgid "Tile copy limit (MB)"
+msgstr "Limite copie dei riquadri (MB)"
+
+msgctxt "#32330"
+msgid "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited."
+msgstr "Spazio massimo su disco per le copie locali dei riquadri di anteprima (predefinito 300 MB). La pulizia avviene al termine di un video: le copie non usate da più tempo vengono rimosse per prime. 0 = illimitato."

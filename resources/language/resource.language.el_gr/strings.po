@@ -1060,3 +1060,39 @@ msgstr "Συνέχεια"
 msgctxt "#32268"
 msgid "Rescan library"
 msgstr "Επανάληψη σάρωσης βιβλιοθήκης"
+
+msgctxt "#32322"
+msgid "Jellyfin streams"
+msgstr "Ροές Jellyfin"
+
+msgctxt "#32323"
+msgid "Load previews from the Jellyfin server"
+msgstr "Φόρτωση προεπισκοπήσεων από τον διακομιστή Jellyfin"
+
+msgctxt "#32324"
+msgid "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set."
+msgstr "Για βίντεο που μεταδίδει ένας διακομιστής Jellyfin, για παράδειγμα με το πρόσθετο Jellyfin σε Add-on Mode: φόρτωση των εικόνων trickplay από αυτόν τον διακομιστή. Η ροή περιέχει τη δική της σύνδεση, οπότε δεν χρειάζεται άλλη ρύθμιση."
+
+msgctxt "#32325"
+msgid "Server address (optional)"
+msgstr "Διεύθυνση διακομιστή (προαιρετικό)"
+
+msgctxt "#32326"
+msgid "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only."
+msgstr "Χρειάζεται μόνο για ροές Jellyfin χωρίς δική τους σύνδεση. Παράδειγμα: http://192.168.1.10:8096. Το κλειδί API στέλνεται μόνο σε αυτόν τον διακομιστή."
+
+msgctxt "#32327"
+msgid "API key (optional)"
+msgstr "Κλειδί API (προαιρετικό)"
+
+msgctxt "#32328"
+msgid "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above."
+msgstr "Δημιουργήστε ένα στον πίνακα ελέγχου του Jellyfin, στα Κλειδιά API. Χρησιμοποιείται μόνο με την παραπάνω διεύθυνση διακομιστή."
+
+msgctxt "#32329"
+msgid "Tile copy limit (MB)"
+msgstr "Όριο αντιγράφων πλακιδίων (MB)"
+
+msgctxt "#32330"
+msgid "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited."
+msgstr "Μέγιστος χώρος στον δίσκο για τα τοπικά αντίγραφα των πλακιδίων προεπισκόπησης (προεπιλογή 300 MB). Ο καθαρισμός γίνεται μετά το τέλος ενός βίντεο: πρώτα αφαιρούνται όσα δεν έχουν χρησιμοποιηθεί για περισσότερο καιρό. 0 = χωρίς όριο."

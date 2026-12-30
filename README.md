@@ -214,6 +214,15 @@ and reports malformed names, unsupported grids, and invalid intervals separately
 - **Prefer .bif files when available** — read `.bif` thumbnail archives directly when present alongside media (zero sprite decoding / lower RAM on CoreELEC), falling back to `.trickplay` folders. Use **Tools & Skin → Convert .trickplay to .bif** to convert existing `.trickplay` sidecars while keeping the `.trickplay` folders intact for Jellyfin.
 - **Enable debug logging** — logs seek targets, preview slots, visibility toggles, and active skin profile
 
+### Jellyfin streams
+
+For videos that a Jellyfin server streams, the add-on asks that server for its trickplay images. Jellyfin must have made them (**Dashboard → Libraries → Trickplay image extraction**, then the **Generate Trickplay Images** task); **Save trickplay with media** is not needed.
+
+- **Load previews from the Jellyfin server** — on by default. The server, the video and the sign-in are read from the stream address, so jellyfin-kodi users have nothing else to set
+- **Server address** and **API key** — optional, only for Jellyfin streams without a sign-in of their own. The key is sent to this address only
+
+The access token travels in a request header; it is never part of a tile address, a cache name or what this add-on writes to the log. Kodi itself does log the address of a stream, token included.
+
 ### Preview adjustment (Settings → Preview adjustment)
 
 - **Preview scale (%)** — thumbnail size relative to default (100 = normal)
@@ -249,6 +258,7 @@ and reports malformed names, unsupported grids, and invalid intervals separately
 - **Prefetch window (seconds)** — time ahead/behind the playhead to pre-crop (default 120 = ±2 minutes). Converted to thumb indices from the sidecar interval. While playing, the window is capped at 50 seconds.
 - **Prefetch queue size** — max pending background crops (default 48)
 - **Crop cache limit (MB)** — LRU cap for cropped JPEGs on disk (default 1000; 0 = unlimited)
+- **Tile copy limit (MB)** — LRU cap for the local copies of the sprite tiles (default 300, about 50 films at Jellyfin's default settings; 0 = unlimited). Applied in the background when the add-on starts and after a video ends; the tiles of the video that is playing are never removed
 - **Sprite tiles in RAM** — how many decoded sprite JPGs to keep in RAM during playback (default 24; 0 = local copies only). Each default 320×10×10 tile is about 16 MB.
 - **Cropped thumbs in RAM (MB)** — keep cropped preview JPEGs in RAM so scrubbing does not re-encode (default 64; 0 = off)
 - **Cached thumb JPEG quality** — compression for cropped preview JPEGs (50–95, default 90)
@@ -429,7 +439,9 @@ Generator subprocesses inherit the Kodi process environment (`VK_*` vars are not
 - NFS/SMB paths (`nfs://`, `smb://`) and OS mount paths (e.g. `/storage/remote-shares/…`) — playback sidecar lookup tries all path forms; listing prefers the OS mount when available, then Kodi VFS. **Generation** also prefers an OS-mounted path when the share is mounted on the device, otherwise streams the file through VFS into ffmpeg (slower, one full read per file)
 - `.strm` files that point to a local or network path
 
-Plugin / HTTP streams are skipped because Jellyfin trickplay sidecars are stored on disk next to the source file.
+- **Videos streamed by a Jellyfin server** (`http://` / `https://`), for example with [jellyfin-kodi](https://github.com/jellyfin/jellyfin-kodi) in Add-on Mode — the trickplay images are loaded from that server, see [Jellyfin streams](#jellyfin-streams)
+
+Other plugin / HTTP streams are skipped: there is no sidecar next to them and no server to ask.
 
 ## Example
 

@@ -165,6 +165,44 @@
                     <control type="toggle"/>
                 </setting>
             </group>
+            <group id="g_jellyfin" label="32322">
+                <setting id="jellyfin_enabled" type="boolean" label="32323" help="32324">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="jellyfin_server" type="string" label="32325" help="32326">
+                    <level>1</level>
+                    <default/>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <dependencies>
+                        <dependency type="enable">
+                            <condition setting="jellyfin_enabled">true</condition>
+                        </dependency>
+                    </dependencies>
+                    <control type="edit" format="string">
+                        <heading>32325</heading>
+                    </control>
+                </setting>
+                <setting id="jellyfin_api_key" type="string" label="32327" help="32328">
+                    <level>1</level>
+                    <default/>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <dependencies>
+                        <dependency type="enable">
+                            <condition setting="jellyfin_enabled">true</condition>
+                        </dependency>
+                    </dependencies>
+                    <control type="edit" format="string">
+                        <heading>32327</heading>
+                        <hidden>true</hidden>
+                    </control>
+                </setting>
+            </group>
             <group id="g2" label="32037">
                 <setting id="prefetch_enabled" type="boolean" label="32023" help="32024">
                     <level>1</level>
@@ -265,6 +303,18 @@
                     </constraints>
                     <control type="edit" format="integer">
                         <heading>32035</heading>
+                    </control>
+                </setting>
+                <setting id="tile_copy_max_mb" type="integer" label="32329" help="32330">
+                    <level>2</level>
+                    <default>300</default>
+                    <constraints>
+                        <minimum>0</minimum>
+                        <maximum>8000</maximum>
+                        <step>50</step>
+                    </constraints>
+                    <control type="edit" format="integer">
+                        <heading>32329</heading>
                     </control>
                 </setting>
                 <setting id="decoded_tile_ram_max" type="integer" label="32253" help="32254">

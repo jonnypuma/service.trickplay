@@ -1060,3 +1060,39 @@ msgstr "Fortsetzen"
 msgctxt "#32268"
 msgid "Rescan library"
 msgstr "Bibliothek erneut scannen"
+
+msgctxt "#32322"
+msgid "Jellyfin streams"
+msgstr "Jellyfin-Streams"
+
+msgctxt "#32323"
+msgid "Load previews from the Jellyfin server"
+msgstr "Vorschaubilder vom Jellyfin-Server laden"
+
+msgctxt "#32324"
+msgid "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set."
+msgstr "Für Videos, die ein Jellyfin-Server streamt, zum Beispiel mit dem Jellyfin-Add-on im Add-on Mode: die Trickplay-Bilder von diesem Server laden. Der Stream bringt seine eigene Anmeldung mit, es muss also nichts weiter eingestellt werden."
+
+msgctxt "#32325"
+msgid "Server address (optional)"
+msgstr "Serveradresse (optional)"
+
+msgctxt "#32326"
+msgid "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only."
+msgstr "Nur nötig für Jellyfin-Streams ohne eigene Anmeldung. Beispiel: http://192.168.1.10:8096. Der API-Schlüssel wird nur an diesen Server gesendet."
+
+msgctxt "#32327"
+msgid "API key (optional)"
+msgstr "API-Schlüssel (optional)"
+
+msgctxt "#32328"
+msgid "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above."
+msgstr "Im Jellyfin-Dashboard unter API-Schlüssel anlegen. Er wird nur mit der Serveradresse oben verwendet."
+
+msgctxt "#32329"
+msgid "Tile copy limit (MB)"
+msgstr "Limit für Kachelkopien (MB)"
+
+msgctxt "#32330"
+msgid "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited."
+msgstr "Maximaler Speicherplatz für die lokalen Kopien der Vorschaukacheln (Standard 300 MB). Wird nach dem Ende eines Videos aufgeräumt: Die am längsten nicht benutzten Kopien werden zuerst entfernt. 0 = unbegrenzt."

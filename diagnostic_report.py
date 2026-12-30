@@ -63,12 +63,25 @@ def write_diagnostic_report() -> str:
     except (AttributeError, RuntimeError, TypeError, ValueError):
         generator_summary = {}
 
+    try:
+        from generator_settings import read_jellyfin_settings
+
+        jellyfin = read_jellyfin_settings()
+        jellyfin_summary = {
+            "enabled": bool(jellyfin.enabled),
+            "server_set": bool(jellyfin.server),
+            "api_key_set": bool(jellyfin.api_key),
+        }
+    except (AttributeError, RuntimeError, TypeError, ValueError):
+        jellyfin_summary = {}
+
     payload = {
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "addon_version": addon_version,
         "health": format_health_report(health),
         "playback_telemetry": collect_playback_telemetry(),
         "generator": generator_summary,
+        "jellyfin": jellyfin_summary,
         "cache": preview_cache_stats(),
         "worker_states": [state.value for state in GeneratorState],
         "privacy": "Media paths, credentials, and network URLs are intentionally omitted.",

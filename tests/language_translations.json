@@ -245,7 +245,16 @@
     "How many days of recently added library videos idle generation should consider (1–90).": "Nombre de jours de vidéos récemment ajoutées à considérer pour la génération idle (1–90).",
     "Resume %d remaining file(s) from the previous scan? This skips walking the library again.": "Reprendre %d fichier(s) restant(s) de l'analyse précédente ? Cela évite de reparcourir la bibliothèque.",
     "Resume": "Reprendre",
-    "Rescan library": "Réanalyser la bibliothèque"
+    "Rescan library": "Réanalyser la bibliothèque",
+    "Jellyfin streams": "Flux Jellyfin",
+    "Load previews from the Jellyfin server": "Charger les aperçus depuis le serveur Jellyfin",
+    "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set.": "Pour les vidéos diffusées par un serveur Jellyfin, par exemple avec l’extension Jellyfin en Add-on Mode : charger les images trickplay depuis ce serveur. Le flux contient sa propre connexion, il n’y a donc rien d’autre à régler.",
+    "Server address (optional)": "Adresse du serveur (facultatif)",
+    "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only.": "Nécessaire uniquement pour les flux Jellyfin sans connexion propre. Exemple : http://192.168.1.10:8096. La clé API n’est envoyée qu’à ce serveur.",
+    "API key (optional)": "Clé API (facultatif)",
+    "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "À créer dans le tableau de bord Jellyfin, sous Clés API. Elle n’est utilisée qu’avec l’adresse du serveur ci-dessus.",
+    "Tile copy limit (MB)": "Limite des copies de tuiles (Mo)",
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Espace disque maximal pour les copies locales des tuiles d’aperçu (300 Mo par défaut). Le nettoyage se fait après la fin d’une vidéo : les copies inutilisées depuis le plus longtemps sont supprimées en premier. 0 = illimité."
   },
   "nl": {
     "General": "Algemeen",
@@ -493,7 +502,16 @@
     "How many days of recently added library videos idle generation should consider (1–90).": "Hoeveel dagen recent toegevoegde bibliotheekvideo’s idle-generatie moet meenemen (1–90).",
     "Resume %d remaining file(s) from the previous scan? This skips walking the library again.": "%d resterende bestand(en) van de vorige scan hervatten? De bibliotheek wordt niet opnieuw doorlopen.",
     "Resume": "Hervatten",
-    "Rescan library": "Bibliotheek opnieuw scannen"
+    "Rescan library": "Bibliotheek opnieuw scannen",
+    "Jellyfin streams": "Jellyfin-streams",
+    "Load previews from the Jellyfin server": "Voorbeelden laden van de Jellyfin-server",
+    "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set.": "Voor video’s die een Jellyfin-server streamt, bijvoorbeeld met de Jellyfin-add-on in Add-on Mode: laad de trickplay-afbeeldingen van die server. De stream heeft zijn eigen aanmelding, dus verder hoeft niets te worden ingesteld.",
+    "Server address (optional)": "Serveradres (optioneel)",
+    "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only.": "Alleen nodig voor Jellyfin-streams zonder eigen aanmelding. Voorbeeld: http://192.168.1.10:8096. De API-sleutel wordt alleen naar deze server gestuurd.",
+    "API key (optional)": "API-sleutel (optioneel)",
+    "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Maak er een in het Jellyfin-dashboard onder API-sleutels. Hij wordt alleen gebruikt met het serveradres hierboven.",
+    "Tile copy limit (MB)": "Limiet tegelkopieën (MB)",
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Maximale schijfruimte voor de lokale kopieën van de voorbeeldtegels (standaard 300 MB). Wordt opgeruimd nadat een video is afgelopen: de langst niet gebruikte kopieën gaan eerst weg. 0 = onbeperkt."
   },
   "de": {
     "General": "Allgemein",
@@ -741,7 +759,16 @@
     "How many days of recently added library videos idle generation should consider (1–90).": "Wie viele Tage kürzlich hinzugefügter Bibliotheksvideos die Idle-Generierung berücksichtigen soll (1–90).",
     "Resume %d remaining file(s) from the previous scan? This skips walking the library again.": "%d verbleibende Datei(en) der letzten Suche fortsetzen? Die Bibliothek wird nicht erneut durchsucht.",
     "Resume": "Fortsetzen",
-    "Rescan library": "Bibliothek erneut scannen"
+    "Rescan library": "Bibliothek erneut scannen",
+    "Jellyfin streams": "Jellyfin-Streams",
+    "Load previews from the Jellyfin server": "Vorschaubilder vom Jellyfin-Server laden",
+    "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set.": "Für Videos, die ein Jellyfin-Server streamt, zum Beispiel mit dem Jellyfin-Add-on im Add-on Mode: die Trickplay-Bilder von diesem Server laden. Der Stream bringt seine eigene Anmeldung mit, es muss also nichts weiter eingestellt werden.",
+    "Server address (optional)": "Serveradresse (optional)",
+    "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only.": "Nur nötig für Jellyfin-Streams ohne eigene Anmeldung. Beispiel: http://192.168.1.10:8096. Der API-Schlüssel wird nur an diesen Server gesendet.",
+    "API key (optional)": "API-Schlüssel (optional)",
+    "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Im Jellyfin-Dashboard unter API-Schlüssel anlegen. Er wird nur mit der Serveradresse oben verwendet.",
+    "Tile copy limit (MB)": "Limit für Kachelkopien (MB)",
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Maximaler Speicherplatz für die lokalen Kopien der Vorschaukacheln (Standard 300 MB). Wird nach dem Ende eines Videos aufgeräumt: Die am längsten nicht benutzten Kopien werden zuerst entfernt. 0 = unbegrenzt."
   },
   "es": {
     "General": "General",
@@ -989,7 +1016,16 @@
     "How many days of recently added library videos idle generation should consider (1–90).": "Cuántos días de vídeos recién añadidos debe considerar la generación idle (1–90).",
     "Resume %d remaining file(s) from the previous scan? This skips walking the library again.": "¿Reanudar %d archivo(s) restante(s) del análisis anterior? Así se evita recorrer de nuevo la biblioteca.",
     "Resume": "Reanudar",
-    "Rescan library": "Volver a analizar la biblioteca"
+    "Rescan library": "Volver a analizar la biblioteca",
+    "Jellyfin streams": "Transmisiones de Jellyfin",
+    "Load previews from the Jellyfin server": "Cargar las vistas previas desde el servidor Jellyfin",
+    "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set.": "Para los vídeos que transmite un servidor Jellyfin, por ejemplo con el complemento Jellyfin en Add-on Mode: cargar las imágenes trickplay desde ese servidor. La transmisión trae su propio inicio de sesión, así que no hay que configurar nada más.",
+    "Server address (optional)": "Dirección del servidor (opcional)",
+    "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only.": "Solo hace falta para transmisiones de Jellyfin sin inicio de sesión propio. Ejemplo: http://192.168.1.10:8096. La clave API solo se envía a este servidor.",
+    "API key (optional)": "Clave API (opcional)",
+    "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Se crea en el panel de control de Jellyfin, en Claves API. Solo se usa con la dirección del servidor de arriba.",
+    "Tile copy limit (MB)": "Límite de copias de mosaicos (MB)",
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Espacio máximo en disco para las copias locales de los mosaicos de vista previa (300 MB por defecto). Se limpia al terminar un vídeo: primero se eliminan las copias que llevan más tiempo sin usarse. 0 = sin límite."
   },
   "it": {
     "General": "Generale",
@@ -1237,7 +1273,16 @@
     "How many days of recently added library videos idle generation should consider (1–90).": "Quanti giorni di video aggiunti di recente considerare per la generazione idle (1–90).",
     "Resume %d remaining file(s) from the previous scan? This skips walking the library again.": "Riprendere %d file rimanenti dalla scansione precedente? In questo modo si evita di scansionare di nuovo la libreria.",
     "Resume": "Riprendi",
-    "Rescan library": "Scansiona di nuovo la libreria"
+    "Rescan library": "Scansiona di nuovo la libreria",
+    "Jellyfin streams": "Streaming Jellyfin",
+    "Load previews from the Jellyfin server": "Carica le anteprime dal server Jellyfin",
+    "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set.": "Per i video trasmessi da un server Jellyfin, ad esempio con l’add-on Jellyfin in Add-on Mode: carica le immagini trickplay da quel server. Lo streaming contiene già il proprio accesso, quindi non serve impostare altro.",
+    "Server address (optional)": "Indirizzo del server (facoltativo)",
+    "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only.": "Serve solo per gli streaming Jellyfin senza un proprio accesso. Esempio: http://192.168.1.10:8096. La chiave API viene inviata solo a questo server.",
+    "API key (optional)": "Chiave API (facoltativa)",
+    "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Si crea nel pannello di controllo di Jellyfin, in Chiavi API. Viene usata solo con l’indirizzo del server qui sopra.",
+    "Tile copy limit (MB)": "Limite copie dei riquadri (MB)",
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Spazio massimo su disco per le copie locali dei riquadri di anteprima (predefinito 300 MB). La pulizia avviene al termine di un video: le copie non usate da più tempo vengono rimosse per prime. 0 = illimitato."
   },
   "el": {
     "General": "Γενικά",
@@ -1485,7 +1530,16 @@
     "How many days of recently added library videos idle generation should consider (1–90).": "Πόσες ημέρες πρόσφατα προστεθέντων βίντεο να λάβει υπόψη η αδρανής δημιουργία (1–90).",
     "Resume %d remaining file(s) from the previous scan? This skips walking the library again.": "Συνέχεια %d υπόλοιπων αρχείων από την προηγούμενη σάρωση; Έτσι παραλείπεται η νέα διάσχιση της βιβλιοθήκης.",
     "Resume": "Συνέχεια",
-    "Rescan library": "Επανάληψη σάρωσης βιβλιοθήκης"
+    "Rescan library": "Επανάληψη σάρωσης βιβλιοθήκης",
+    "Jellyfin streams": "Ροές Jellyfin",
+    "Load previews from the Jellyfin server": "Φόρτωση προεπισκοπήσεων από τον διακομιστή Jellyfin",
+    "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set.": "Για βίντεο που μεταδίδει ένας διακομιστής Jellyfin, για παράδειγμα με το πρόσθετο Jellyfin σε Add-on Mode: φόρτωση των εικόνων trickplay από αυτόν τον διακομιστή. Η ροή περιέχει τη δική της σύνδεση, οπότε δεν χρειάζεται άλλη ρύθμιση.",
+    "Server address (optional)": "Διεύθυνση διακομιστή (προαιρετικό)",
+    "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only.": "Χρειάζεται μόνο για ροές Jellyfin χωρίς δική τους σύνδεση. Παράδειγμα: http://192.168.1.10:8096. Το κλειδί API στέλνεται μόνο σε αυτόν τον διακομιστή.",
+    "API key (optional)": "Κλειδί API (προαιρετικό)",
+    "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Δημιουργήστε ένα στον πίνακα ελέγχου του Jellyfin, στα Κλειδιά API. Χρησιμοποιείται μόνο με την παραπάνω διεύθυνση διακομιστή.",
+    "Tile copy limit (MB)": "Όριο αντιγράφων πλακιδίων (MB)",
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Μέγιστος χώρος στον δίσκο για τα τοπικά αντίγραφα των πλακιδίων προεπισκόπησης (προεπιλογή 300 MB). Ο καθαρισμός γίνεται μετά το τέλος ενός βίντεο: πρώτα αφαιρούνται όσα δεν έχουν χρησιμοποιηθεί για περισσότερο καιρό. 0 = χωρίς όριο."
   },
   "nb": {
     "General": "Generelt",
@@ -1733,7 +1787,16 @@
     "How many days of recently added library videos idle generation should consider (1–90).": "Hvor mange dager med nylig lagt til biblioteksvideoer inaktiv generering skal vurdere (1–90).",
     "Resume %d remaining file(s) from the previous scan? This skips walking the library again.": "Fortsette %d gjenværende fil(er) fra forrige skanning? Da hoppes biblioteksøkingen over.",
     "Resume": "Fortsett",
-    "Rescan library": "Skann biblioteket på nytt"
+    "Rescan library": "Skann biblioteket på nytt",
+    "Jellyfin streams": "Jellyfin-strømmer",
+    "Load previews from the Jellyfin server": "Hent forhåndsvisninger fra Jellyfin-serveren",
+    "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set.": "For videoer som strømmes fra en Jellyfin-server, for eksempel med Jellyfin-tillegget i Add-on Mode: hent trickplay-bildene fra den serveren. Strømmen har sin egen pålogging, så ingenting mer må stilles inn.",
+    "Server address (optional)": "Serveradresse (valgfritt)",
+    "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only.": "Trengs bare for Jellyfin-strømmer uten egen pålogging. Eksempel: http://192.168.1.10:8096. API-nøkkelen sendes bare til denne serveren.",
+    "API key (optional)": "API-nøkkel (valgfritt)",
+    "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Lag en i Jellyfin-dashbordet under API-nøkler. Den brukes bare med serveradressen over.",
+    "Tile copy limit (MB)": "Grense for flisekopier (MB)",
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Største diskplass for de lokale kopiene av forhåndsvisningsflisene (standard 300 MB). Ryddes etter at en video er ferdig: kopiene som ikke er brukt på lengst tid, fjernes først. 0 = ubegrenset."
   },
   "da": {
     "General": "Generelt",
@@ -1981,7 +2044,16 @@
     "How many days of recently added library videos idle generation should consider (1–90).": "Hvor mange dage med nyligt tilføjede biblioteksvideoer inaktiv generering skal overveje (1–90).",
     "Resume %d remaining file(s) from the previous scan? This skips walking the library again.": "Genoptag %d resterende fil(er) fra den forrige scanning? Så springes biblioteksgennemgangen over.",
     "Resume": "Genoptag",
-    "Rescan library": "Scan biblioteket igen"
+    "Rescan library": "Scan biblioteket igen",
+    "Jellyfin streams": "Jellyfin-streams",
+    "Load previews from the Jellyfin server": "Hent forhåndsvisninger fra Jellyfin-serveren",
+    "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set.": "Til videoer, som en Jellyfin-server streamer, for eksempel med Jellyfin-tilføjelsen i Add-on Mode: hent trickplay-billederne fra den server. Streamen har sit eget login, så intet andet skal indstilles.",
+    "Server address (optional)": "Serveradresse (valgfri)",
+    "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only.": "Kun nødvendig for Jellyfin-streams uden eget login. Eksempel: http://192.168.1.10:8096. API-nøglen sendes kun til denne server.",
+    "API key (optional)": "API-nøgle (valgfri)",
+    "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Opret en i Jellyfins kontrolpanel under API-nøgler. Den bruges kun med serveradressen ovenfor.",
+    "Tile copy limit (MB)": "Grænse for flisekopier (MB)",
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Maksimal diskplads til de lokale kopier af forhåndsvisningsfliserne (standard 300 MB). Der ryddes op, når en video er slut: de kopier, der ikke er brugt i længst tid, fjernes først. 0 = ubegrænset."
   },
   "sv": {
     "General": "Allmänt",
@@ -2229,6 +2301,15 @@
     "How many days of recently added library videos idle generation should consider (1–90).": "Hur många dagar nyligen tillagda biblioteksfilmer inaktiv generering ska ta hänsyn till (1–90).",
     "Resume %d remaining file(s) from the previous scan? This skips walking the library again.": "Återuppta %d återstående fil(er) från föregående genomsökning? Då hoppas biblioteksgenomgången över.",
     "Resume": "Återuppta",
-    "Rescan library": "Skanna biblioteket igen"
+    "Rescan library": "Skanna biblioteket igen",
+    "Jellyfin streams": "Jellyfin-strömmar",
+    "Load previews from the Jellyfin server": "Hämta förhandsvisningar från Jellyfin-servern",
+    "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set.": "För videor som strömmas från en Jellyfin-server, till exempel med Jellyfin-tillägget i Add-on Mode: hämta trickplay-bilderna från den servern. Strömmen har sin egen inloggning, så inget mer behöver ställas in.",
+    "Server address (optional)": "Serveradress (valfritt)",
+    "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only.": "Behövs bara för Jellyfin-strömmar utan egen inloggning. Exempel: http://192.168.1.10:8096. API-nyckeln skickas bara till den här servern.",
+    "API key (optional)": "API-nyckel (valfritt)",
+    "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Skapa en i Jellyfins kontrollpanel under API-nycklar. Den används bara med serveradressen ovan.",
+    "Tile copy limit (MB)": "Gräns för rutkopior (MB)",
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Största diskutrymme för de lokala kopiorna av förhandsvisningsrutorna (standard 300 MB). Rensas när en video är slut: de kopior som inte har använts på längst tid tas bort först. 0 = obegränsat."
   }
 }

@@ -13,6 +13,30 @@ _REMOTE_URL_RE = re.compile(
 )
 
 
+_HTTP_ADDRESS_RE = re.compile(r"(https?)://([^\s'\"|/?#]*)([^\s'\"]*)", re.IGNORECASE)
+_LOGIN_RE = re.compile(r"\b([a-z][a-z0-9+.-]*://)[^/\s'\"]+@", re.IGNORECASE)
+_TILE_PATH_RE = re.compile(r"^[^?#|]*/Trickplay/\d+/\d+\.jpg")
+
+
+def redact_addresses(message: str) -> str:
+    """Make a log message safe to share.
+
+    Stream addresses hold access tokens (Jellyfin) or logins (IPTV), in the query
+    or in the path: only the server stays. Share addresses lose user:password@.
+    """
+    text = str(message)
+    if "://" not in text:
+        return text
+
+    def _shorten(match: re.Match) -> str:
+        scheme, host, rest = match.groups()
+        host = host.rpartition("@")[2]
+        tile = _TILE_PATH_RE.match(rest)
+        return f"{scheme}://{host}{tile.group(0) if tile else '/...' if rest else ''}"
+
+    return _LOGIN_RE.sub(r"\1", _HTTP_ADDRESS_RE.sub(_shorten, text))
+
+
 def local_path(path: str) -> str:
     if not path:
         return path

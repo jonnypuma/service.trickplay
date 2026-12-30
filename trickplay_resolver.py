@@ -14,6 +14,7 @@ from vfs_paths import (
     local_path as _local_path,
     network_url_to_local,
     path_variants,
+    redact_addresses,
     vfs_is_dir as _path_is_dir,
     vfs_join,
     vfs_list_file_names,
@@ -51,6 +52,8 @@ class TrickplayResolution:
     tile_image_height: int = 0
     thumbnail_count: int = 0
     bif_path: str = ""
+    # Size and count come from the server: nothing to measure on the tiles.
+    from_server: bool = False
 
     @property
     def thumbs_per_tile(self) -> int:
@@ -111,7 +114,7 @@ def sidecar_compatibility_report(root: str) -> tuple[SidecarCompatibility, ...]:
 
 
 def _log(message: str, level=xbmc.LOGINFO) -> None:
-    xbmc.log(f"[service.trickplay] {message}", level)
+    xbmc.log(f"[service.trickplay] {redact_addresses(message)}", level)
 
 
 def _log_debug(debug: bool, message: str) -> None:
@@ -291,7 +294,17 @@ def select_resolution(
     if not resolutions:
         _log_debug(debug, f"No trickplay resolutions under {trickplay_root}")
         return None
+    return choose_resolution(
+        resolutions, preferred_width, preferred_interval_ms, interval_preference
+    )
 
+
+def choose_resolution(
+    resolutions: list[TrickplayResolution],
+    preferred_width: int,
+    preferred_interval_ms: int = DEFAULT_FOLDER_INTERVAL_MS,
+    interval_preference: str = INTERVAL_PREF_PREFERRED,
+) -> TrickplayResolution:
     preference = normalize_interval_preference(interval_preference)
     same_width = [res for res in resolutions if res.width == preferred_width]
     pool = same_width if same_width else resolutions
@@ -721,6 +734,54 @@ def _load_bif_resolution(
     )
 
 
+def _load_jellyfin_resolution(
+    playing_file: str,
+    preferred_width: int,
+    interval_ms: int,
+    interval_preference: str,
+    debug: bool = False,
+) -> TrickplayResolution | None:
+    """Tiles from the Jellyfin server that streams this video, if it is one."""
+    from generator_settings import read_jellyfin_settings
+    from jellyfin_tiles import fetch_tile_sets, parse_stream_url, token_for_stream
+
+    settings = read_jellyfin_settings()
+    stream = parse_stream_url(playing_file)
+    if not settings.enabled or stream is None:
+        _log_debug(debug, "Not a Jellyfin stream, or Jellyfin previews are off")
+        return None
+    token = token_for_stream(stream, settings.server, settings.api_key)
+    if not token:
+        _log(
+            f"No sign-in for the Jellyfin stream from {stream.server}; "
+            "enter this server and an API key in the add-on settings"
+        )
+        return None
+    resolutions = [
+        TrickplayResolution(
+            width=entry.width,
+            tile_width=entry.columns,
+            tile_height=entry.rows,
+            tiles_dir=stream.server,
+            tile_paths=entry.tile_urls,
+            interval_ms=entry.interval_ms,
+            thumb_width=entry.width,
+            thumb_height=entry.height or _default_thumb_height(entry.width),
+            tile_image_width=entry.width * entry.columns,
+            tile_image_height=(entry.height or _default_thumb_height(entry.width))
+            * entry.rows,
+            thumbnail_count=entry.thumbnail_count,
+            from_server=True,
+        )
+        for entry in fetch_tile_sets(stream, token)
+    ]
+    if not resolutions:
+        return None
+    return choose_resolution(
+        resolutions, preferred_width, interval_ms, interval_preference
+    )
+
+
 def load_trickplay_for_file(
     playing_file: str,
     preferred_width: int,
@@ -731,6 +792,15 @@ def load_trickplay_for_file(
     interval_preference: str = INTERVAL_PREF_PREFERRED,
     debug: bool = False,
 ) -> TrickplayResolution | None:
+    if (playing_file or "").lower().startswith(("http://", "https://")):
+        return _load_jellyfin_resolution(
+            playing_file,
+            preferred_width,
+            interval_ms,
+            interval_preference,
+            debug=debug,
+        )
+
     candidates = _sidecar_lookup_media_paths(playing_file)
     if not candidates:
         _log_debug(debug, f"Could not resolve media path from {playing_file!r}")

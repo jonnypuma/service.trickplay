@@ -24,6 +24,9 @@ from library_update_batch import LibraryUpdateBatch
 from thumb_cropper import (
     begin_decoded_tile_session,
     end_decoded_tile_session,
+    end_tile_copy_session,
+    prune_tile_copies,
+    set_tiles_in_use,
 )
 from preview_dialog import (
     PREVIEW_PROPERTIES,
@@ -51,6 +54,7 @@ from skin_profiles import (
 )
 from preview_hold import SEEK_SETTLE_SEC, PreviewHoldMixin
 from skippy_suppress import PROP_SUPPRESS_AFTER_SKIP, SkippySuppressMixin
+from vfs_paths import redact_addresses
 
 HOME_WINDOW = xbmcgui.Window(10000)
 
@@ -87,7 +91,7 @@ PROP_ACTIVE_FORMAT = "Trickplay.ActiveFormat"
 
 
 def _log(message: str, level=xbmc.LOGINFO) -> None:
-    xbmc.log(f"[service.trickplay] {message}", level)
+    xbmc.log(f"[service.trickplay] {redact_addresses(message)}", level)
 
 
 def _debug(message: str) -> None:
@@ -364,6 +368,7 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
         self._skip_hiding_since = 0.0
         self.prefetch.cancel()
         end_decoded_tile_session()
+        end_tile_copy_session()
         try:
             from bif_format import clear_bif_ram_cache
 
@@ -476,6 +481,7 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             if playing_file != self.playing_file:
                 return
 
+            set_tiles_in_use(resolution.tile_paths)
             self.resolution = resolution
             if not self.resolution.is_usable:
                 self._refresh_resolution_if_needed()
@@ -497,6 +503,8 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
                     if is_bif_warm_in_ram(self.resolution.bif_path)
                     else ".bif (disk)"
                 )
+            elif self.resolution.from_server:
+                fmt_label = "Jellyfin server (sprites)"
             else:
                 fmt_label = ".trickplay (sprites)"
             sync_trickplay_property(PROP_ACTIVE_FORMAT, fmt_label)
@@ -601,6 +609,8 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
 
     def _start_last_tile_refine(self, playing_file: str) -> None:
         if self.resolution is None or len(self.resolution.tile_paths) <= 1:
+            return
+        if self.resolution.from_server:
             return
         if self._last_tile_refine_started_for == playing_file:
             return
@@ -1414,6 +1424,19 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
         self._clear_preview_session()
         self._next_poll_ms = self._adaptive_poll_ms()
 
+    def on_playback_stopped(self) -> None:
+        self.reset_playback_state()
+        self.prune_tile_copies_in_background()
+
+    def prune_tile_copies_in_background(self) -> None:
+        """Hold the local tile copies to their limit, away from the preview."""
+        threading.Thread(
+            target=prune_tile_copies,
+            args=(read_prefetch_settings().tile_copy_max_mb,),
+            daemon=True,
+            name="trickplay-tile-prune",
+        ).start()
+
     def run(self) -> None:
         try:
             from pillow_installer import invalidate_pillow_cache
@@ -1429,6 +1452,7 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             cleanup_orphaned_generator_temp()
         except ImportError:
             pass
+        self.prune_tile_copies_in_background()
         _log(
             f"Service initialized (display=skin v{ADDON.getAddonInfo('version')})"
         )
@@ -1511,7 +1535,7 @@ class KodiPlayer(xbmc.Player):
 
     def _on_playback_stopped(self) -> None:
         self._is_playing_video = False
-        self.service.reset_playback_state()
+        self.service.on_playback_stopped()
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 try:
     import xbmcaddon
@@ -31,6 +31,13 @@ class RuntimeSettings:
     preview_hold_seconds: int = 4
     auto_tile_grid: bool = True
     manual_tile_grid: str = "10x10"
+
+
+@dataclass(frozen=True)
+class JellyfinSettings:
+    enabled: bool = True
+    server: str = ""
+    api_key: str = field(default="", repr=False)
 
 
 @dataclass(frozen=True)
@@ -202,6 +209,19 @@ def _load_runtime_settings(
         auto_tile_grid=auto_tile_grid,
         manual_tile_grid=manual_tile_grid,
     )
+
+
+def _load_jellyfin_settings() -> JellyfinSettings:
+    addon = _addon()
+    return JellyfinSettings(
+        enabled=_setting_bool("jellyfin_enabled", True, addon=addon),
+        server=_setting_string("jellyfin_server", "", addon=addon).strip(),
+        api_key=_setting_string("jellyfin_api_key", "", addon=addon).strip(),
+    )
+
+
+def read_jellyfin_settings() -> JellyfinSettings:
+    return get_cached("jellyfin", _load_jellyfin_settings)
 
 
 def read_runtime_settings() -> RuntimeSettings:

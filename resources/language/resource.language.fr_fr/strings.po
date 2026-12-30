@@ -1060,3 +1060,39 @@ msgstr "Reprendre"
 msgctxt "#32268"
 msgid "Rescan library"
 msgstr "Réanalyser la bibliothèque"
+
+msgctxt "#32322"
+msgid "Jellyfin streams"
+msgstr "Flux Jellyfin"
+
+msgctxt "#32323"
+msgid "Load previews from the Jellyfin server"
+msgstr "Charger les aperçus depuis le serveur Jellyfin"
+
+msgctxt "#32324"
+msgid "For videos that a Jellyfin server streams, for example with the Jellyfin add-on in Add-on Mode: load the trickplay images from that server. The stream brings its own sign-in, so nothing else needs to be set."
+msgstr "Pour les vidéos diffusées par un serveur Jellyfin, par exemple avec l’extension Jellyfin en Add-on Mode : charger les images trickplay depuis ce serveur. Le flux contient sa propre connexion, il n’y a donc rien d’autre à régler."
+
+msgctxt "#32325"
+msgid "Server address (optional)"
+msgstr "Adresse du serveur (facultatif)"
+
+msgctxt "#32326"
+msgid "Only needed for Jellyfin streams without a sign-in of their own. Example: http://192.168.1.10:8096. The API key is sent to this server only."
+msgstr "Nécessaire uniquement pour les flux Jellyfin sans connexion propre. Exemple : http://192.168.1.10:8096. La clé API n’est envoyée qu’à ce serveur."
+
+msgctxt "#32327"
+msgid "API key (optional)"
+msgstr "Clé API (facultatif)"
+
+msgctxt "#32328"
+msgid "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above."
+msgstr "À créer dans le tableau de bord Jellyfin, sous Clés API. Elle n’est utilisée qu’avec l’adresse du serveur ci-dessus."
+
+msgctxt "#32329"
+msgid "Tile copy limit (MB)"
+msgstr "Limite des copies de tuiles (Mo)"
+
+msgctxt "#32330"
+msgid "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited."
+msgstr "Espace disque maximal pour les copies locales des tuiles d’aperçu (300 Mo par défaut). Le nettoyage se fait après la fin d’une vidéo : les copies inutilisées depuis le plus longtemps sont supprimées en premier. 0 = illimité."
