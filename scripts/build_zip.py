@@ -146,7 +146,7 @@ def sync_to_skippyrepo(
             updated = existing.replace("</addons>", f"{new_block}\n</addons>", 1)
         # Validate resulting XML before writing.
         ET.fromstring(updated.encode("utf-8"))
-        addons_xml.write_text(updated, encoding="utf-8", newline="\n")
+        addons_xml.write_bytes(updated.encode("utf-8"))
         md5_hex = hashlib.md5(addons_xml.read_bytes()).hexdigest()
         (skippyrepo_dir / "addons.xml.md5").write_text(md5_hex, encoding="utf-8")
         print(f"Updated {addons_xml} and addons.xml.md5 ({md5_hex}) for {addon_id} {version}")
