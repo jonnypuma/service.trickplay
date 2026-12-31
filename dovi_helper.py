@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import tempfile
 import uuid
-from collections.abc import Callable
+from typing import Callable
 
 import xbmc
 import xbmcvfs

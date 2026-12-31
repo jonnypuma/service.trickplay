@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 From 9.0.0, minor versions are 0–9 (`9.1.0` … `9.9.0`), then the next major.
 
+## [9.9.1] - 2026-12-31
+
+### Fixed
+
+- **The add-on did not start on Windows with Kodi 21 or older** — the service
+  stopped with `TypeError: 'ABCMeta' object is not subscriptable` on Python 3.8.
+- **Kodi could hang while seeking in a stream** — with "Show chapter name" on, the
+  add-on looked for a chapter file beside the video. In a stream address the file
+  name ended up behind the `?`, so this asked the server for the video itself and
+  waited for it. Chapter files are now only looked for beside files.
+- **Previews on Android** — the add-on now uses the Pillow that comes with Kodi. It
+  no longer offers Pillow, ffmpeg and dovi_tool downloads there: those are Linux
+  builds that do not run on Android. Existing trickplay files and Jellyfin streams
+  do get previews on Android; making trickplay files needs a computer.
+
 ## [9.9.0] - 2026-12-30
 
 ### Added

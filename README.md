@@ -199,8 +199,9 @@ and reports malformed names, unsupported grids, and invalid intervals separately
 
 - Local or NFS media files with Jellyfin trickplay sidecars (`Save trickplay with media` enabled in Jellyfin), **or** use the built-in generator (see below)
 - **Skin profile coordinates** in `skin_profiles.py` (or **Skin calibration** / **Preview adjustment** offsets for unlisted skins) — the built-in `VideoFullScreen` overlay works with zero skin XML edits, while installing the **skin snippet** into `DialogSeekBar.xml` (or `VideoFullScreen.xml` for Bello) is recommended for smooth live updates during long jumps
-- **Pillow** — used for cropping preview cells and sidecar dimension probing. Kodi/CoreELEC installations commonly already provide Pillow, so no download is normally required; **Install preview tools** offers a bundled copy only when the runtime cannot import it.
+- **Pillow** — used for cropping preview cells and sidecar dimension probing. The add-on uses the Pillow that comes with Kodi (`script.module.pil`), so no download is normally required; **Install preview tools** offers a separate copy only when Kodi's own cannot be loaded.
 - **ffmpeg** and **ffprobe** — required only for trickplay **generation** (and HDR tone mapping); auto-installed via **Install preview tools** when the generator or HDR tone mapping is enabled, batch **Run**, or manual install under `/storage/.kodi/system/ffmpeg/` (CoreELEC) / `addon_data/.../system/ffmpeg/` (Windows)
+- **Android** — previews of existing trickplay files and of Jellyfin streams work with the Pillow that comes with Kodi. Making trickplay files does not: the ffmpeg builds do not run on Android, so nothing is offered for download there.
 
 ## Settings
 
@@ -230,7 +231,7 @@ The access token travels in a request header; it is never part of a tile address
 - **Preview hold time (seconds)** — how long the preview stays after seeking stops (0 = follow playhead until OSD closes; default 4)
 - **Show timestamp** — seek position label under the thumbnail
 - **Show seek delta** — append seek offset relative to playhead (e.g. `+1:30`, `-0:45`) to the timestamp label
-- **Show chapter name** — append the current chapter title to the timestamp label when available
+- **Show chapter name** — append the current chapter title to the timestamp label when available (from the video, Skippy, or a chapter / `.edl` file beside the video; streams have no such files)
 - **Show 3-up filmstrip (universal skin snippet)** — show dimmed previous/next frames flanking the active preview in `DialogSeekBar-universal-dynamic.xml` (`Trickplay.ShowFilmstrip`)
 - **Preview opacity (%)** — overall transparency (0–100)
 - **Show preview when play controls focused** — keep preview visible while the OSD play/pause row has focus (default on)
@@ -327,7 +328,7 @@ Archives are **flat** (`ffmpeg` / `ffprobe` at the root). On install failure the
 
 **Install preview tools** (top of add-on settings) downloads **Pillow** for preview cropping when it is not already available. When the **generator** is enabled or **HDR tone mapping** is on, it also offers ffmpeg/ffprobe (and optional HDR extras). Batch **Run** prompts for generator ffmpeg before generation (base ffmpeg even when HDR tone mapping is off; HDR upgrade, Vulkan loader, and dovi_tool when those settings require them).
 
-On first playback with trickplay sidecars but no Pillow, the service may prompt once per Kodi session to install (decline with **Continue without** to skip until restart).
+On first playback with trickplay sidecars but no Pillow, the service may prompt once per Kodi session to install (decline with **Continue without** to skip until restart). On Android nothing is downloaded: Kodi's own Pillow is used, and generation is not available.
 
 | Component | Auto-install source | Install location |
 |---|---|---|

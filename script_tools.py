@@ -11,6 +11,7 @@ from hdr_ffmpeg_installer import (
     install_tools_needed,
     prompt_and_install_generator_tools,
 )
+from kodi_platform import is_android
 from pillow_installer import prompt_and_install_pillow, should_offer_pillow_download
 
 
@@ -30,7 +31,9 @@ def _install_tools_strings(settings: GeneratorSettings) -> dict[str, str]:
         "base_ffmpeg_progress_title": _ADDON.getLocalizedString(32126),
         "hdr_ffmpeg_progress_title": _ADDON.getLocalizedString(32101),
         "dovi_progress_title": _ADDON.getLocalizedString(32107),
-        "ffmpeg_unsupported_message": _ADDON.getLocalizedString(32102),
+        "ffmpeg_unsupported_message": _ADDON.getLocalizedString(
+            32331 if is_android() else 32102
+        ),
         "dovi_unsupported_message": _ADDON.getLocalizedString(32108),
         "base_ffmpeg_failed_message": _ADDON.getLocalizedString(32127),
         "hdr_ffmpeg_failed_message": _ADDON.getLocalizedString(32103),
@@ -183,7 +186,7 @@ def run_install_tools_dialog(
         f"(from_playback_prompt={from_playback_prompt}, silent={silent})"
     )
     settings = read_generator_settings()
-    include_generator = settings.enabled or settings.hdr_tone_map
+    include_generator = (settings.enabled or settings.hdr_tone_map) and not is_android()
     if silent:
         _install_pillow_silent()
         if include_generator:

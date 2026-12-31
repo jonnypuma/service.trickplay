@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
-from collections.abc import Callable
+from typing import Callable
 from dataclasses import dataclass, field
 
 import xbmc

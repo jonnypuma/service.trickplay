@@ -14,11 +14,12 @@ import tempfile
 import urllib.error
 import urllib.request
 import zipfile
-from collections.abc import Callable
+from typing import Callable
 
 import xbmc
 import xbmcvfs
 
+from kodi_platform import is_android
 from vfs_paths import local_path as _local_path
 
 # Pinned release with broad wheel coverage (PyPI), plus latest fallback for newer Python (e.g. cp314).
@@ -62,6 +63,10 @@ def _is_musl_linux() -> bool:
 
 
 def _platform_tag_candidates() -> list[str]:
+    if is_android():
+        # Python calls itself Linux there, but Linux wheels do not load on Android.
+        # Kodi's own Pillow (script.module.pil in addon.xml) is used instead.
+        return []
     machine = platform.machine().lower()
     if sys.platform.startswith("win"):
         if machine in ("aarch64", "arm64"):
@@ -177,6 +182,8 @@ def pillow_jpeg_decoder_name() -> str:
 
 
 def _addon_pillow_dir() -> str | None:
+    if is_android():
+        return None  # A Linux wheel from an earlier version would hide Kodi's Pillow.
     site = default_pillow_site_packages()
     local = _local_path(site)
     if not local:
@@ -213,6 +220,11 @@ def ensure_pillow_loaded(*, force: bool = False) -> bool:
         return True
     except (ImportError, OSError) as exc:
         _pillow_last_error = str(exc)
+
+    if is_android():
+        _pillow_available = False
+        _log(f"Pillow import failed: {_pillow_last_error}", xbmc.LOGWARNING)
+        return False
 
     _register_site_packages()
     importlib.invalidate_caches()

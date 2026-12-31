@@ -97,7 +97,7 @@ class FakeJellyfin:
         ):
             return 401, b"", {}
         split = urlsplit(path)
-        parts = split.path.removeprefix("/jellyfin").split("/")
+        parts = split.path.replace("/jellyfin", "", 1).split("/")
         if self.redirect_to:
             return 302, b"", {"Location": self.redirect_to + path}
         if parts[1] == "Items":

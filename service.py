@@ -20,6 +20,7 @@ from prefetch import ThumbPrefetch
 from prefetch_settings import read_prefetch_settings
 from generator_settings import read_runtime_settings, read_generator_settings
 from generator_worker import GeneratorWorker
+from kodi_platform import is_android
 from library_update_batch import LibraryUpdateBatch
 from thumb_cropper import (
     begin_decoded_tile_session,
@@ -1217,6 +1218,9 @@ class TrickplayService(SkippySuppressMixin, PreviewHoldMixin):
             if not should_offer_pillow_download():
                 return
         except ImportError:
+            return
+        if is_android():
+            _log("Kodi's Pillow (script.module.pil) did not load: no previews", xbmc.LOGWARNING)
             return
 
         title = ADDON.getLocalizedString(32131)

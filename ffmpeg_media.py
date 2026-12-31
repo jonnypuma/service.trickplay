@@ -8,7 +8,7 @@ import re
 import subprocess
 import threading
 import time
-from collections.abc import Callable
+from typing import Callable
 
 import xbmc
 import xbmcvfs

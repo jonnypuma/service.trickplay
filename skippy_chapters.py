@@ -15,6 +15,9 @@ import xbmcvfs
 from vfs_paths import path_variants
 
 SKIPPY_SNAPSHOT_PROP = "skippy.parse_cache_snapshot.v1"
+# A chapter file cannot lie beside a stream. In a stream address the file name would
+# end up in the query, so asking for it downloads the video itself.
+_STREAM_PREFIXES = ("http://", "https://", "plugin://")
 _CHAPTER_XML_SUFFIXES = ("_chapters.xml", "-chapters.xml", ".chapters.xml")
 _EDL_ACTION_LABELS = {
     0: "Cut",
@@ -131,7 +134,7 @@ def parse_edl_text(text: str) -> tuple[ChapterSpan, ...]:
 
 def _sidecar_spans_for_media(media_path: str) -> tuple[ChapterSpan, ...]:
     global _sidecar_cache_file, _sidecar_cache_spans
-    if not media_path:
+    if not media_path or media_path.lower().startswith(_STREAM_PREFIXES):
         return ()
     if media_path == _sidecar_cache_file:
         return _sidecar_cache_spans

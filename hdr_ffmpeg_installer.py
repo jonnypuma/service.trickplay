@@ -12,7 +12,7 @@ import tempfile
 import urllib.error
 import urllib.request
 import zipfile
-from collections.abc import Callable
+from typing import Callable
 
 import xbmc
 import xbmcaddon
@@ -39,6 +39,7 @@ from hdr_tone_map import (
     find_dovi_tool,
     probe_vulkan_available,
 )
+from kodi_platform import is_android
 
 # Primary: jellyfin-ffmpeg portable builds (VA-API/Vulkan/libplacebo/zscale).
 # https://github.com/jellyfin/jellyfin-ffmpeg/releases/tag/v8.1.2-2
@@ -314,6 +315,8 @@ def prompt_and_install_vulkan_loader(
 
 def _ffmpeg_download_candidates_for_platform() -> list[tuple[str, str]]:
     """Ordered (url, label) list: jellyfin-ffmpeg first, then legacy fallbacks."""
+    if is_android():
+        return []  # Linux builds do not run on Android.
     machine = platform.machine().lower()
     if sys.platform.startswith("win"):
         if machine in ("aarch64", "arm64"):
@@ -346,6 +349,8 @@ def _ffmpeg_download_url_for_platform() -> str | None:
 
 
 def _dovi_tool_download_url_for_platform() -> str | None:
+    if is_android():
+        return None
     machine = platform.machine().lower()
     if sys.platform.startswith("win"):
         if machine in ("aarch64", "arm64"):
@@ -1280,6 +1285,9 @@ def prompt_and_install_generator_tools(
         failed_message=base_ffmpeg_failed_message,
         success_message=base_ffmpeg_success_message,
     )
+    if is_android():
+        # Nothing below can be installed either. Without ffmpeg there is no use going on.
+        return not should_offer_ffmpeg_download(custom_ffmpeg_path)
     prompt_and_install_jellyfin_ffmpeg_upgrade(
         custom_ffmpeg_path=custom_ffmpeg_path,
         title=title,

@@ -18,6 +18,7 @@ from script_common import (
 )
 from generator_settings import GeneratorSettings, read_generator_settings, save_generator_library_path
 from hdr_ffmpeg_installer import prompt_and_install_generator_tools
+from kodi_platform import is_android
 from library_path_browse import browse_library_folder
 from trickplay_generator import (
     GenerationBatchPlan,
@@ -581,7 +582,9 @@ def _run_batch_dialog() -> None:
         base_ffmpeg_progress_title=_ADDON.getLocalizedString(32126),
         hdr_ffmpeg_progress_title=_ADDON.getLocalizedString(32101),
         dovi_progress_title=_ADDON.getLocalizedString(32107),
-        ffmpeg_unsupported_message=_ADDON.getLocalizedString(32102),
+        ffmpeg_unsupported_message=_ADDON.getLocalizedString(
+            32331 if is_android() else 32102
+        ),
         dovi_unsupported_message=_ADDON.getLocalizedString(32108),
         base_ffmpeg_failed_message=_ADDON.getLocalizedString(32127),
         hdr_ffmpeg_failed_message=_ADDON.getLocalizedString(32103),

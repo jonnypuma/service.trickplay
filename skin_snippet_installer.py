@@ -8,7 +8,7 @@ import os
 import re
 import shutil
 import xml.etree.ElementTree as ET
-from collections.abc import Callable
+from typing import Callable
 from dataclasses import dataclass, field
 from enum import Enum
 

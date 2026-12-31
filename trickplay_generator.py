@@ -9,7 +9,7 @@ import stat
 import subprocess
 import time
 import uuid
-from collections.abc import Callable
+from typing import Callable
 from dataclasses import dataclass, field
 
 import xbmc

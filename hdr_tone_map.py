@@ -11,7 +11,7 @@ import sys
 import tempfile
 import uuid
 import threading
-from collections.abc import Callable
+from typing import Callable
 from dataclasses import dataclass
 
 import xbmc

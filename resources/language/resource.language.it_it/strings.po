@@ -1096,3 +1096,7 @@ msgstr "Limite copie dei riquadri (MB)"
 msgctxt "#32330"
 msgid "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited."
 msgstr "Spazio massimo su disco per le copie locali dei riquadri di anteprima (predefinito 300 MB). La pulizia avviene al termine di un video: le copie non usate da più tempo vengono rimosse per prime. 0 = illimitato."
+
+msgctxt "#32331"
+msgid "Trickplay files cannot be made on Android, because ffmpeg does not run there. Make them with Kodi on a computer. Previews of existing trickplay files do work on Android."
+msgstr "I file trickplay non possono essere creati su Android, perché ffmpeg non vi funziona. Creali con Kodi su un computer. Le anteprime dei file trickplay esistenti funzionano su Android."

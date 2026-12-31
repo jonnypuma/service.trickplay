@@ -1096,3 +1096,7 @@ msgstr "Límite de copias de mosaicos (MB)"
 msgctxt "#32330"
 msgid "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited."
 msgstr "Espacio máximo en disco para las copias locales de los mosaicos de vista previa (300 MB por defecto). Se limpia al terminar un vídeo: primero se eliminan las copias que llevan más tiempo sin usarse. 0 = sin límite."
+
+msgctxt "#32331"
+msgid "Trickplay files cannot be made on Android, because ffmpeg does not run there. Make them with Kodi on a computer. Previews of existing trickplay files do work on Android."
+msgstr "Los archivos trickplay no se pueden crear en Android, porque ffmpeg no funciona allí. Créalos con Kodi en un ordenador. Las vistas previas de los archivos trickplay existentes sí funcionan en Android."

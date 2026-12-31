@@ -6,7 +6,7 @@ import os
 import shutil
 import sys
 import time
-from collections.abc import Callable
+from typing import Callable
 from dataclasses import dataclass, field
 
 import xbmc

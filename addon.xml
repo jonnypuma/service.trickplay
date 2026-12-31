@@ -2,10 +2,11 @@
 
 <addon id="service.trickplay"
        name="Trickplay Preview"
-       version="9.9.0"
+       version="9.9.1"
        provider-name="Skippy-McSkipface">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
+        <import addon="script.module.pil"/>
     </requires>
     <extension point="xbmc.python.script" library="script_generator.py">
         <provides>executable</provides>

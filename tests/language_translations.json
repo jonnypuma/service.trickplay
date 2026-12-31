@@ -254,7 +254,8 @@
     "API key (optional)": "Clé API (facultatif)",
     "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "À créer dans le tableau de bord Jellyfin, sous Clés API. Elle n’est utilisée qu’avec l’adresse du serveur ci-dessus.",
     "Tile copy limit (MB)": "Limite des copies de tuiles (Mo)",
-    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Espace disque maximal pour les copies locales des tuiles d’aperçu (300 Mo par défaut). Le nettoyage se fait après la fin d’une vidéo : les copies inutilisées depuis le plus longtemps sont supprimées en premier. 0 = illimité."
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Espace disque maximal pour les copies locales des tuiles d’aperçu (300 Mo par défaut). Le nettoyage se fait après la fin d’une vidéo : les copies inutilisées depuis le plus longtemps sont supprimées en premier. 0 = illimité.",
+    "Trickplay files cannot be made on Android, because ffmpeg does not run there. Make them with Kodi on a computer. Previews of existing trickplay files do work on Android.": "Les fichiers trickplay ne peuvent pas être créés sur Android, car ffmpeg n’y fonctionne pas. Créez-les avec Kodi sur un ordinateur. Les aperçus des fichiers trickplay existants fonctionnent sur Android."
   },
   "nl": {
     "General": "Algemeen",
@@ -511,7 +512,8 @@
     "API key (optional)": "API-sleutel (optioneel)",
     "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Maak er een in het Jellyfin-dashboard onder API-sleutels. Hij wordt alleen gebruikt met het serveradres hierboven.",
     "Tile copy limit (MB)": "Limiet tegelkopieën (MB)",
-    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Maximale schijfruimte voor de lokale kopieën van de voorbeeldtegels (standaard 300 MB). Wordt opgeruimd nadat een video is afgelopen: de langst niet gebruikte kopieën gaan eerst weg. 0 = onbeperkt."
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Maximale schijfruimte voor de lokale kopieën van de voorbeeldtegels (standaard 300 MB). Wordt opgeruimd nadat een video is afgelopen: de langst niet gebruikte kopieën gaan eerst weg. 0 = onbeperkt.",
+    "Trickplay files cannot be made on Android, because ffmpeg does not run there. Make them with Kodi on a computer. Previews of existing trickplay files do work on Android.": "Trickplay-bestanden kunnen niet op Android worden gemaakt, omdat ffmpeg daar niet werkt. Maak ze met Kodi op een computer. Voorbeelden van bestaande trickplay-bestanden werken wel op Android."
   },
   "de": {
     "General": "Allgemein",
@@ -768,7 +770,8 @@
     "API key (optional)": "API-Schlüssel (optional)",
     "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Im Jellyfin-Dashboard unter API-Schlüssel anlegen. Er wird nur mit der Serveradresse oben verwendet.",
     "Tile copy limit (MB)": "Limit für Kachelkopien (MB)",
-    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Maximaler Speicherplatz für die lokalen Kopien der Vorschaukacheln (Standard 300 MB). Wird nach dem Ende eines Videos aufgeräumt: Die am längsten nicht benutzten Kopien werden zuerst entfernt. 0 = unbegrenzt."
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Maximaler Speicherplatz für die lokalen Kopien der Vorschaukacheln (Standard 300 MB). Wird nach dem Ende eines Videos aufgeräumt: Die am längsten nicht benutzten Kopien werden zuerst entfernt. 0 = unbegrenzt.",
+    "Trickplay files cannot be made on Android, because ffmpeg does not run there. Make them with Kodi on a computer. Previews of existing trickplay files do work on Android.": "Trickplay-Dateien können unter Android nicht erstellt werden, weil ffmpeg dort nicht läuft. Erstelle sie mit Kodi auf einem Computer. Vorschauen vorhandener Trickplay-Dateien funktionieren unter Android."
   },
   "es": {
     "General": "General",
@@ -1025,7 +1028,8 @@
     "API key (optional)": "Clave API (opcional)",
     "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Se crea en el panel de control de Jellyfin, en Claves API. Solo se usa con la dirección del servidor de arriba.",
     "Tile copy limit (MB)": "Límite de copias de mosaicos (MB)",
-    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Espacio máximo en disco para las copias locales de los mosaicos de vista previa (300 MB por defecto). Se limpia al terminar un vídeo: primero se eliminan las copias que llevan más tiempo sin usarse. 0 = sin límite."
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Espacio máximo en disco para las copias locales de los mosaicos de vista previa (300 MB por defecto). Se limpia al terminar un vídeo: primero se eliminan las copias que llevan más tiempo sin usarse. 0 = sin límite.",
+    "Trickplay files cannot be made on Android, because ffmpeg does not run there. Make them with Kodi on a computer. Previews of existing trickplay files do work on Android.": "Los archivos trickplay no se pueden crear en Android, porque ffmpeg no funciona allí. Créalos con Kodi en un ordenador. Las vistas previas de los archivos trickplay existentes sí funcionan en Android."
   },
   "it": {
     "General": "Generale",
@@ -1282,7 +1286,8 @@
     "API key (optional)": "Chiave API (facoltativa)",
     "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Si crea nel pannello di controllo di Jellyfin, in Chiavi API. Viene usata solo con l’indirizzo del server qui sopra.",
     "Tile copy limit (MB)": "Limite copie dei riquadri (MB)",
-    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Spazio massimo su disco per le copie locali dei riquadri di anteprima (predefinito 300 MB). La pulizia avviene al termine di un video: le copie non usate da più tempo vengono rimosse per prime. 0 = illimitato."
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Spazio massimo su disco per le copie locali dei riquadri di anteprima (predefinito 300 MB). La pulizia avviene al termine di un video: le copie non usate da più tempo vengono rimosse per prime. 0 = illimitato.",
+    "Trickplay files cannot be made on Android, because ffmpeg does not run there. Make them with Kodi on a computer. Previews of existing trickplay files do work on Android.": "I file trickplay non possono essere creati su Android, perché ffmpeg non vi funziona. Creali con Kodi su un computer. Le anteprime dei file trickplay esistenti funzionano su Android."
   },
   "el": {
     "General": "Γενικά",
@@ -1539,7 +1544,8 @@
     "API key (optional)": "Κλειδί API (προαιρετικό)",
     "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Δημιουργήστε ένα στον πίνακα ελέγχου του Jellyfin, στα Κλειδιά API. Χρησιμοποιείται μόνο με την παραπάνω διεύθυνση διακομιστή.",
     "Tile copy limit (MB)": "Όριο αντιγράφων πλακιδίων (MB)",
-    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Μέγιστος χώρος στον δίσκο για τα τοπικά αντίγραφα των πλακιδίων προεπισκόπησης (προεπιλογή 300 MB). Ο καθαρισμός γίνεται μετά το τέλος ενός βίντεο: πρώτα αφαιρούνται όσα δεν έχουν χρησιμοποιηθεί για περισσότερο καιρό. 0 = χωρίς όριο."
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Μέγιστος χώρος στον δίσκο για τα τοπικά αντίγραφα των πλακιδίων προεπισκόπησης (προεπιλογή 300 MB). Ο καθαρισμός γίνεται μετά το τέλος ενός βίντεο: πρώτα αφαιρούνται όσα δεν έχουν χρησιμοποιηθεί για περισσότερο καιρό. 0 = χωρίς όριο.",
+    "Trickplay files cannot be made on Android, because ffmpeg does not run there. Make them with Kodi on a computer. Previews of existing trickplay files do work on Android.": "Τα αρχεία trickplay δεν μπορούν να δημιουργηθούν στο Android, επειδή το ffmpeg δεν εκτελείται εκεί. Δημιουργήστε τα με το Kodi σε υπολογιστή. Οι προεπισκοπήσεις υπαρχόντων αρχείων trickplay λειτουργούν στο Android."
   },
   "nb": {
     "General": "Generelt",
@@ -1796,7 +1802,8 @@
     "API key (optional)": "API-nøkkel (valgfritt)",
     "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Lag en i Jellyfin-dashbordet under API-nøkler. Den brukes bare med serveradressen over.",
     "Tile copy limit (MB)": "Grense for flisekopier (MB)",
-    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Største diskplass for de lokale kopiene av forhåndsvisningsflisene (standard 300 MB). Ryddes etter at en video er ferdig: kopiene som ikke er brukt på lengst tid, fjernes først. 0 = ubegrenset."
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Største diskplass for de lokale kopiene av forhåndsvisningsflisene (standard 300 MB). Ryddes etter at en video er ferdig: kopiene som ikke er brukt på lengst tid, fjernes først. 0 = ubegrenset.",
+    "Trickplay files cannot be made on Android, because ffmpeg does not run there. Make them with Kodi on a computer. Previews of existing trickplay files do work on Android.": "Trickplay-filer kan ikke lages på Android, fordi ffmpeg ikke kjører der. Lag dem med Kodi på en datamaskin. Forhåndsvisninger av eksisterende trickplay-filer fungerer på Android."
   },
   "da": {
     "General": "Generelt",
@@ -2053,7 +2060,8 @@
     "API key (optional)": "API-nøgle (valgfri)",
     "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Opret en i Jellyfins kontrolpanel under API-nøgler. Den bruges kun med serveradressen ovenfor.",
     "Tile copy limit (MB)": "Grænse for flisekopier (MB)",
-    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Maksimal diskplads til de lokale kopier af forhåndsvisningsfliserne (standard 300 MB). Der ryddes op, når en video er slut: de kopier, der ikke er brugt i længst tid, fjernes først. 0 = ubegrænset."
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Maksimal diskplads til de lokale kopier af forhåndsvisningsfliserne (standard 300 MB). Der ryddes op, når en video er slut: de kopier, der ikke er brugt i længst tid, fjernes først. 0 = ubegrænset.",
+    "Trickplay files cannot be made on Android, because ffmpeg does not run there. Make them with Kodi on a computer. Previews of existing trickplay files do work on Android.": "Trickplay-filer kan ikke laves på Android, fordi ffmpeg ikke kører der. Lav dem med Kodi på en computer. Forhåndsvisninger af eksisterende trickplay-filer virker på Android."
   },
   "sv": {
     "General": "Allmänt",
@@ -2310,6 +2318,7 @@
     "API key (optional)": "API-nyckel (valfritt)",
     "Create one in the Jellyfin dashboard under API Keys. It is only used with the server address above.": "Skapa en i Jellyfins kontrollpanel under API-nycklar. Den används bara med serveradressen ovan.",
     "Tile copy limit (MB)": "Gräns för rutkopior (MB)",
-    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Största diskutrymme för de lokala kopiorna av förhandsvisningsrutorna (standard 300 MB). Rensas när en video är slut: de kopior som inte har använts på längst tid tas bort först. 0 = obegränsat."
+    "Maximum disk space for the local copies of the preview tiles (default 300 MB). Cleaned up after a video ends: the copies used longest ago are removed first. 0 = unlimited.": "Största diskutrymme för de lokala kopiorna av förhandsvisningsrutorna (standard 300 MB). Rensas när en video är slut: de kopior som inte har använts på längst tid tas bort först. 0 = obegränsat.",
+    "Trickplay files cannot be made on Android, because ffmpeg does not run there. Make them with Kodi on a computer. Previews of existing trickplay files do work on Android.": "Trickplay-filer kan inte skapas på Android, eftersom ffmpeg inte körs där. Skapa dem med Kodi på en dator. Förhandsvisningar av befintliga trickplay-filer fungerar på Android."
   }
 }
