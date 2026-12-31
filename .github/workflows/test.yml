@@ -7,12 +7,17 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        # 3.8 is the oldest Python that Kodi ships (Kodi 19 to 21 on Windows).
-        python-version: ["3.8", "3.12"]
+        include:
+          # The oldest Python that Kodi ships (Kodi 19 to 21 on Windows).
+          # Ubuntu 24.04 is the last one that setup-python has it for.
+          - python-version: "3.8"
+            os: ubuntu-24.04
+          - python-version: "3.12"
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
