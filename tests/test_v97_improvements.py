@@ -109,15 +109,13 @@ class BifValidationAndRepairTests(unittest.TestCase):
                     [e for e in entries if os.path.isfile(os.path.join(path, e))],
                 )
 
-            with (
-                patch("xbmcvfs.exists", side_effect=os.path.exists),
-                patch("xbmcvfs.listdir", side_effect=_os_listdir),
-                patch.object(
-                    trickplay_validation,
-                    "generate_trickplay_for_media",
-                    side_effect=AssertionError("should fast-path convert without ffmpeg"),
-                ),
-            ):
+            with patch("xbmcvfs.exists", side_effect=os.path.exists), \
+                    patch("xbmcvfs.listdir", side_effect=_os_listdir), \
+                    patch.object(
+                        trickplay_validation,
+                        "generate_trickplay_for_media",
+                        side_effect=AssertionError("should fast-path convert without ffmpeg"),
+                    ):
                 results = trickplay_validation.repair_invalid((item,), settings)
 
             self.assertEqual(len(results), 1)
@@ -273,12 +271,10 @@ class TelemetryTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             out_file = Path(tmp) / "diagnostic-report.txt"
-            with (
-                patch.object(diagnostic_report, "_local_report_path", return_value=str(out_file)),
-                patch.object(diagnostic_report, "collect_addon_health", return_value=health),
-                patch.object(diagnostic_report, "collect_playback_telemetry", return_value=fake_telem),
-                patch.object(addon_health, "collect_playback_telemetry", return_value=fake_telem),
-            ):
+            with patch.object(diagnostic_report, "_local_report_path", return_value=str(out_file)), \
+                    patch.object(diagnostic_report, "collect_addon_health", return_value=health), \
+                    patch.object(diagnostic_report, "collect_playback_telemetry", return_value=fake_telem), \
+                    patch.object(addon_health, "collect_playback_telemetry", return_value=fake_telem):
                 written = diagnostic_report.write_diagnostic_report()
             payload = json.loads(Path(written).read_text(encoding="utf-8"))
             self.assertEqual(payload["playback_telemetry"]["active_format"], ".bif (RAM)")

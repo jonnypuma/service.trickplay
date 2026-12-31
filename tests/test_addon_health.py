@@ -42,12 +42,10 @@ class AddonHealthTests(unittest.TestCase):
         from addon_health import collect_addon_health
         from skin_profiles import DEFAULT_PROFILE
 
-        with (
-            patch("addon_health.current_skin_id", return_value=""),
-            patch("addon_health.active_profile", return_value=DEFAULT_PROFILE),
-            patch("addon_health.pillow_is_available", return_value=False),
-            patch("addon_health._ffmpeg_status", return_value="(not found)"),
-        ):
+        with patch("addon_health.current_skin_id", return_value=""), \
+                patch("addon_health.active_profile", return_value=DEFAULT_PROFILE), \
+                patch("addon_health.pillow_is_available", return_value=False), \
+                patch("addon_health._ffmpeg_status", return_value="(not found)"):
             health = collect_addon_health()
         self.assertEqual(health.snippet_state, "no_target")
         self.assertFalse(health.pillow_ok)

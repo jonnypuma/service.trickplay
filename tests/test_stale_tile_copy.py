@@ -128,10 +128,8 @@ class StaleCopyTests(unittest.TestCase):
         self.shown()
         self.write(b"a new picture")
         self.next_video()
-        with (
-            patch.object(thumb_cropper.xbmcvfs, "copy", lambda source, target: False),
-            patch.object(thumb_cropper, "_read_file_bytes", return_value=b""),
-        ):
+        with patch.object(thumb_cropper.xbmcvfs, "copy", lambda source, target: False), \
+                patch.object(thumb_cropper, "_read_file_bytes", return_value=b""):
             self.assertIsNone(thumb_cropper.temp_tile_copy(str(self.source)))
         self.assertEqual(self.shown(), b"a new picture")
 

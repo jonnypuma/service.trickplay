@@ -50,10 +50,8 @@ class ClearPreviewCacheTests(unittest.TestCase):
         self._write(generate_keep, 50)
         self._write(dovi_keep, 60)
 
-        with (
-            patch.object(thumb_cropper, "CACHE_DIR", self.cache_dir),
-            patch.object(thumb_cropper, "TEMP_DIR", self.temp_dir),
-        ):
+        with patch.object(thumb_cropper, "CACHE_DIR", self.cache_dir), \
+                patch.object(thumb_cropper, "TEMP_DIR", self.temp_dir):
             result = clear_preview_cache()
 
         self.assertEqual(result.thumb_files, 2)
@@ -66,10 +64,8 @@ class ClearPreviewCacheTests(unittest.TestCase):
         self.assertTrue(os.path.exists(dovi_keep))
 
     def test_empty_cache_returns_zeros(self) -> None:
-        with (
-            patch.object(thumb_cropper, "CACHE_DIR", self.cache_dir),
-            patch.object(thumb_cropper, "TEMP_DIR", self.temp_dir),
-        ):
+        with patch.object(thumb_cropper, "CACHE_DIR", self.cache_dir), \
+                patch.object(thumb_cropper, "TEMP_DIR", self.temp_dir):
             result = clear_preview_cache()
 
         self.assertEqual(result.total_files, 0)

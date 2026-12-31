@@ -449,12 +449,10 @@ class SkinSnippetMergeTests(unittest.TestCase):
                 '  <extension point="xbmc.python.pluginsource"/>\n'
                 "</addon>\n"
             )
-        with (
-            mock.patch(
-                "skin_snippet_installer.xbmcvfs.translatePath",
-                return_value=root,
-            ),
-        ):
+        with mock.patch(
+                    "skin_snippet_installer.xbmcvfs.translatePath",
+                    return_value=root,
+                ):
             ids = _skin_ids_from_addons_folders()
         self.assertIn("skin.example.test", ids)
         self.assertNotIn("plugin.video.foo", ids)

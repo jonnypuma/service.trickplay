@@ -145,20 +145,18 @@ class IdleRecentWorkerTests(unittest.TestCase):
         plan = types.SimpleNamespace(
             candidates=["/media/a.mkv", "/media/b.mkv", "/media/c.mkv"]
         )
-        with (
-            patch(
-                "generator_worker.collect_generation_candidates",
-                return_value=plan,
-            ),
-            patch("generator_worker.load_completed", return_value=set()),
-            patch("generator_worker.load_remaining", return_value=[]),
-            patch("generator_worker.begin_or_update"),
-            patch(
-                "generator_worker.apply_recent_idle_filter",
-                return_value=["/media/b.mkv"],
-            ) as recent_filter,
-            patch.object(worker, "_publish_status"),
-        ):
+        with patch(
+                    "generator_worker.collect_generation_candidates",
+                    return_value=plan,
+                ), \
+                patch("generator_worker.load_completed", return_value=set()), \
+                patch("generator_worker.load_remaining", return_value=[]), \
+                patch("generator_worker.begin_or_update"), \
+                patch(
+                    "generator_worker.apply_recent_idle_filter",
+                    return_value=["/media/b.mkv"],
+                ) as recent_filter, \
+                patch.object(worker, "_publish_status"):
             worker._refresh_idle_candidates(settings)
         recent_filter.assert_called_once()
         self.assertEqual(worker._idle_candidates, ["/media/b.mkv"])

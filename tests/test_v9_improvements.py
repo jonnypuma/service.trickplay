@@ -64,14 +64,12 @@ class OverlayDeltaChapterTests(unittest.TestCase):
 
         fake_home = MagicMock()
         fake_seekbar = MagicMock()
-        with (
-            patch.object(preview_dialog, "HOME_WINDOW", fake_home),
-            patch.object(
-                preview_dialog,
-                "_seekbar_window_unconditional",
-                return_value=fake_seekbar,
-            ) as mock_win,
-        ):
+        with patch.object(preview_dialog, "HOME_WINDOW", fake_home), \
+                patch.object(
+                    preview_dialog,
+                    "_seekbar_window_unconditional",
+                    return_value=fake_seekbar,
+                ) as mock_win:
             preview_dialog._set_properties(
                 {
                     "Trickplay.PreviewTime": "1:00 (+0:30)",
@@ -141,31 +139,29 @@ class AutoReapplySnippetTests(unittest.TestCase):
         )
         fake_addon = MagicMock()
         fake_addon.getAddonInfo.return_value = "/addon"
-        with (
-            patch.object(
-                snippet_nudge, "auto_reapply_skin_snippet_enabled", return_value=True
-            ),
-            patch.object(snippet_nudge, "_addon", return_value=fake_addon),
-            patch.object(
-                skin_snippet_installer, "build_install_plan", return_value=["plan"]
-            ),
-            patch.object(
-                skin_snippet_installer,
-                "plan_has_installable_targets",
-                return_value=True,
-            ),
-            patch.object(
-                skin_snippet_installer, "execute_install_plan", return_value=["ok"]
-            ),
-            patch.object(
-                skin_snippet_installer,
-                "summarize_outcomes",
-                return_value=(1, 0, 0, 1),
-            ),
-            patch.object(
-                skin_snippet_installer, "schedule_skin_reload"
-            ) as mock_reload,
-        ):
+        with patch.object(
+                    snippet_nudge, "auto_reapply_skin_snippet_enabled", return_value=True
+                ), \
+                patch.object(snippet_nudge, "_addon", return_value=fake_addon), \
+                patch.object(
+                    skin_snippet_installer, "build_install_plan", return_value=["plan"]
+                ), \
+                patch.object(
+                    skin_snippet_installer,
+                    "plan_has_installable_targets",
+                    return_value=True,
+                ), \
+                patch.object(
+                    skin_snippet_installer, "execute_install_plan", return_value=["ok"]
+                ), \
+                patch.object(
+                    skin_snippet_installer,
+                    "summarize_outcomes",
+                    return_value=(1, 0, 0, 1),
+                ), \
+                patch.object(
+                    skin_snippet_installer, "schedule_skin_reload"
+                ) as mock_reload:
             self.assertTrue(snippet_nudge.maybe_auto_reapply_snippet(health))
             mock_reload.assert_called_once()
 
@@ -225,17 +221,13 @@ class BuiltInOverlayTests(unittest.TestCase):
             self.assertFalse(preview_overlay.should_use_builtin_overlay())
             self.assertFalse(preview_overlay.can_fallback_to_skin_snippet())
 
-        with (
-            patch.object(preview_overlay, "preview_display_mode", return_value="auto"),
-            patch.object(preview_overlay, "_active_skin_has_snippet", return_value=True),
-        ):
+        with patch.object(preview_overlay, "preview_display_mode", return_value="auto"), \
+                patch.object(preview_overlay, "_active_skin_has_snippet", return_value=True):
             self.assertFalse(preview_overlay.should_use_builtin_overlay())
             self.assertTrue(preview_overlay.can_fallback_to_skin_snippet())
 
-        with (
-            patch.object(preview_overlay, "preview_display_mode", return_value="auto"),
-            patch.object(preview_overlay, "_active_skin_has_snippet", return_value=False),
-        ):
+        with patch.object(preview_overlay, "preview_display_mode", return_value="auto"), \
+                patch.object(preview_overlay, "_active_skin_has_snippet", return_value=False):
             self.assertTrue(preview_overlay.should_use_builtin_overlay())
             self.assertFalse(preview_overlay.can_fallback_to_skin_snippet())
 
@@ -273,20 +265,18 @@ class BuiltInOverlayTests(unittest.TestCase):
         fake_label = MagicMock()
 
         overlay = preview_overlay.BuiltInPreviewOverlay("/addon")
-        with (
-            patch.object(preview_overlay, "blocking_dialog_visible", return_value=False),
-            patch.object(
-                preview_overlay, "_fullscreen_video_window", return_value=fake_window
-            ),
-            patch.object(
-                preview_overlay.xbmcgui,
-                "ControlImage",
-                side_effect=[fake_border, fake_image],
-            ) as mock_img_cls,
-            patch.object(
-                preview_overlay.xbmcgui, "ControlLabel", return_value=fake_label
-            ) as mock_lbl_cls,
-        ):
+        with patch.object(preview_overlay, "blocking_dialog_visible", return_value=False), \
+                patch.object(
+                    preview_overlay, "_fullscreen_video_window", return_value=fake_window
+                ), \
+                patch.object(
+                    preview_overlay.xbmcgui,
+                    "ControlImage",
+                    side_effect=[fake_border, fake_image],
+                ) as mock_img_cls, \
+                patch.object(
+                    preview_overlay.xbmcgui, "ControlLabel", return_value=fake_label
+                ) as mock_lbl_cls:
             self.assertTrue(overlay.show_or_update(state))
             self.assertTrue(overlay.is_visible)
             fake_window.addControls.assert_called_once_with(
@@ -328,10 +318,8 @@ class BuiltInOverlayTests(unittest.TestCase):
         import thumb_cropper
 
         with tempfile.TemporaryDirectory() as tmp:
-            with (
-                patch.object(thumb_cropper, "TEMP_DIR", tmp),
-                patch.object(thumb_cropper, "_live_ring", thumb_cropper.deque()),
-            ):
+            with patch.object(thumb_cropper, "TEMP_DIR", tmp), \
+                    patch.object(thumb_cropper, "_live_ring", thumb_cropper.deque()):
                 paths = []
                 for _ in range(thumb_cropper._LIVE_SLOT_COUNT + 4):
                     p = thumb_cropper._next_live_preview_path()
@@ -355,32 +343,26 @@ class AeonFuseProfileTests(unittest.TestCase):
         from skin_profiles import AEON_FUSE, SkinProfile
 
         # Small OSD with VGlass compact bar
-        with (
-            patch.object(SkinProfile, "full_osd_visible", return_value=False),
-            patch.object(
-                xbmc,
-                "getCondVisibility",
-                side_effect=lambda expr: expr == "Skin.HasSetting(aeon.vglass)",
-            ),
-        ):
+        with patch.object(SkinProfile, "full_osd_visible", return_value=False), \
+                patch.object(
+                    xbmc,
+                    "getCondVisibility",
+                    side_effect=lambda expr: expr == "Skin.HasSetting(aeon.vglass)",
+                ):
             self.assertEqual(AEON_FUSE.active_seekbar(), (292, 816, 1330))
 
         # Big OSD (Aeon / VGlass)
-        with (
-            patch.object(SkinProfile, "full_osd_visible", return_value=True),
-            patch.object(xbmc, "getCondVisibility", return_value=False),
-        ):
+        with patch.object(SkinProfile, "full_osd_visible", return_value=True), \
+                patch.object(xbmc, "getCondVisibility", return_value=False):
             self.assertEqual(AEON_FUSE.active_seekbar(), (560, 740, 1300))
 
         # Big OSD (Fused Glass)
-        with (
-            patch.object(SkinProfile, "full_osd_visible", return_value=True),
-            patch.object(
-                xbmc,
-                "getCondVisibility",
-                side_effect=lambda expr: expr == "Skin.HasSetting(aeon.fglass)",
-            ),
-        ):
+        with patch.object(SkinProfile, "full_osd_visible", return_value=True), \
+                patch.object(
+                    xbmc,
+                    "getCondVisibility",
+                    side_effect=lambda expr: expr == "Skin.HasSetting(aeon.fglass)",
+                ):
             self.assertEqual(AEON_FUSE.active_seekbar(), (388, 726, 1404))
 
     def test_all_new_installed_skin_profiles_detected(self) -> None:
@@ -434,26 +416,22 @@ class AeonFuseProfileTests(unittest.TestCase):
             thumb_index=0,
             target_second=300,
         )
-        with (
-            patch.object(osd_layout, "active_profile", return_value=AEON_FUSE),
-            patch("skin_profiles.active_profile", return_value=AEON_FUSE),
-            patch.object(SkinProfile, "active_seekbar", return_value=(292, 816, 1330)),
-            patch.object(preview_dialog, "_set_properties"),
-            patch.object(controller, "_sync_overlay") as mock_sync,
-        ):
+        with patch.object(osd_layout, "active_profile", return_value=AEON_FUSE), \
+                patch("skin_profiles.active_profile", return_value=AEON_FUSE), \
+                patch.object(SkinProfile, "active_seekbar", return_value=(292, 816, 1330)), \
+                patch.object(preview_dialog, "_set_properties"), \
+                patch.object(controller, "_sync_overlay") as mock_sync:
             controller._publish_preview_state(lookup, 600, "/tmp/thumb.jpg")
             small_top = controller._last_placement.top
 
             # Still small OSD -> no refresh needed
             self.assertFalse(controller.refresh_placement_if_needed())
 
-        with (
-            patch.object(osd_layout, "active_profile", return_value=AEON_FUSE),
-            patch("skin_profiles.active_profile", return_value=AEON_FUSE),
-            patch.object(SkinProfile, "active_seekbar", return_value=(560, 740, 1300)),
-            patch.object(preview_dialog, "_set_properties"),
-            patch.object(controller, "_sync_overlay") as mock_sync,
-        ):
+        with patch.object(osd_layout, "active_profile", return_value=AEON_FUSE), \
+                patch("skin_profiles.active_profile", return_value=AEON_FUSE), \
+                patch.object(SkinProfile, "active_seekbar", return_value=(560, 740, 1300)), \
+                patch.object(preview_dialog, "_set_properties"), \
+                patch.object(controller, "_sync_overlay") as mock_sync:
             # Switched to big OSD -> repositions immediately
             self.assertTrue(controller.refresh_placement_if_needed())
             big_top = controller._last_placement.top
@@ -478,10 +456,8 @@ class SkippyChapterFallbackTests(unittest.TestCase):
         )
         fake_win = MagicMock()
         fake_win.getProperty.return_value = payload
-        with (
-            patch.object(skippy_chapters.xbmc, "getInfoLabel", return_value=""),
-            patch.object(skippy_chapters.xbmcgui, "Window", return_value=fake_win),
-        ):
+        with patch.object(skippy_chapters.xbmc, "getInfoLabel", return_value=""), \
+                patch.object(skippy_chapters.xbmcgui, "Window", return_value=fake_win):
             self.assertEqual(
                 skippy_chapters.resolve_chapter_or_skippy_label(45, "/media/ep1.mkv"),
                 "Intro",
@@ -515,10 +491,8 @@ class SkippyChapterFallbackTests(unittest.TestCase):
                 "</EditionEntry></Chapters>",
                 encoding="utf-8",
             )
-            with (
-                patch.object(skippy_chapters.xbmc, "getInfoLabel", return_value=""),
-                patch.object(skippy_chapters.xbmcgui, "Window", return_value=fake_win),
-            ):
+            with patch.object(skippy_chapters.xbmc, "getInfoLabel", return_value=""), \
+                    patch.object(skippy_chapters.xbmcgui, "Window", return_value=fake_win):
                 self.assertEqual(
                     skippy_chapters.resolve_chapter_or_skippy_label(30, str(video)),
                     "Cold Open",
@@ -532,10 +506,8 @@ class SkippyChapterFallbackTests(unittest.TestCase):
             skippy_chapters.invalidate_skippy_chapter_cache()
             edl = Path(tmp) / "Show.S01E01.edl"
             edl.write_text("15.0 95.0 4 # Opening Theme\n", encoding="utf-8")
-            with (
-                patch.object(skippy_chapters.xbmc, "getInfoLabel", return_value=""),
-                patch.object(skippy_chapters.xbmcgui, "Window", return_value=fake_win),
-            ):
+            with patch.object(skippy_chapters.xbmc, "getInfoLabel", return_value=""), \
+                    patch.object(skippy_chapters.xbmcgui, "Window", return_value=fake_win):
                 self.assertEqual(
                     skippy_chapters.resolve_chapter_or_skippy_label(50, str(video)),
                     "Opening Theme",
@@ -585,10 +557,8 @@ class BifFormatTests(unittest.TestCase):
 
             cache_dir = Path(tmp) / "cache"
             temp_dir = Path(tmp) / "temp"
-            with (
-                patch.object(thumb_cropper, "CACHE_DIR", str(cache_dir)),
-                patch.object(thumb_cropper, "TEMP_DIR", str(temp_dir)),
-            ):
+            with patch.object(thumb_cropper, "CACHE_DIR", str(cache_dir)), \
+                    patch.object(thumb_cropper, "TEMP_DIR", str(temp_dir)):
                 thumb_path = thumb_cropper.get_cropped_thumb_path(
                     lookup.tile_path,
                     lookup.col,
@@ -657,27 +627,25 @@ class BifFormatTests(unittest.TestCase):
             fake_progress = MagicMock()
             fake_progress.iscanceled.return_value = False
 
-            with (
-                patch.object(script_tools.xbmcgui, "Dialog", return_value=fake_dialog),
-                patch.object(
-                    script_tools.xbmcgui, "DialogProgress", return_value=fake_progress
-                ),
-                patch("pillow_installer.ensure_pillow_loaded", return_value=True),
-                patch(
-                    "generator_settings.read_generator_settings",
-                    return_value=SimpleNamespace(library_path=""),
-                ),
-                patch(
-                    "generator_settings.read_runtime_settings",
-                    return_value=SimpleNamespace(
-                        preferred_width=320,
-                        interval_ms=10000,
-                        interval_preference="preferred",
-                        auto_tile_grid=True,
-                        manual_tile_grid="10x10",
-                    ),
-                ),
-            ):
+            with patch.object(script_tools.xbmcgui, "Dialog", return_value=fake_dialog), \
+                    patch.object(
+                        script_tools.xbmcgui, "DialogProgress", return_value=fake_progress
+                    ), \
+                    patch("pillow_installer.ensure_pillow_loaded", return_value=True), \
+                    patch(
+                        "generator_settings.read_generator_settings",
+                        return_value=SimpleNamespace(library_path=""),
+                    ), \
+                    patch(
+                        "generator_settings.read_runtime_settings",
+                        return_value=SimpleNamespace(
+                            preferred_width=320,
+                            interval_ms=10000,
+                            interval_preference="preferred",
+                            auto_tile_grid=True,
+                            manual_tile_grid="10x10",
+                        ),
+                    ):
                 script_tools.run_convert_bif_dialog()
 
             out_bif = Path(tmp) / "Movie-320.bif"
@@ -706,34 +674,32 @@ class BifFormatTests(unittest.TestCase):
             fake_progress = MagicMock()
             fake_progress.iscanceled.return_value = False
 
-            with (
-                patch.object(script_tools.xbmcgui, "Dialog", return_value=fake_dialog),
-                patch(
-                    "library_path_browse.xbmcgui.Dialog", return_value=fake_dialog
-                ),
-                patch.object(
-                    script_tools.xbmcgui, "DialogProgress", return_value=fake_progress
-                ),
-                patch("pillow_installer.ensure_pillow_loaded", return_value=True),
-                patch(
-                    "trickplay_generator.iter_library_videos",
-                    return_value=[str(video)],
-                ),
-                patch(
-                    "generator_settings.read_generator_settings",
-                    return_value=SimpleNamespace(library_path=tmp),
-                ),
-                patch(
-                    "generator_settings.read_runtime_settings",
-                    return_value=SimpleNamespace(
-                        preferred_width=320,
-                        interval_ms=10000,
-                        interval_preference="preferred",
-                        auto_tile_grid=True,
-                        manual_tile_grid="10x10",
-                    ),
-                ),
-            ):
+            with patch.object(script_tools.xbmcgui, "Dialog", return_value=fake_dialog), \
+                    patch(
+                        "library_path_browse.xbmcgui.Dialog", return_value=fake_dialog
+                    ), \
+                    patch.object(
+                        script_tools.xbmcgui, "DialogProgress", return_value=fake_progress
+                    ), \
+                    patch("pillow_installer.ensure_pillow_loaded", return_value=True), \
+                    patch(
+                        "trickplay_generator.iter_library_videos",
+                        return_value=[str(video)],
+                    ), \
+                    patch(
+                        "generator_settings.read_generator_settings",
+                        return_value=SimpleNamespace(library_path=tmp),
+                    ), \
+                    patch(
+                        "generator_settings.read_runtime_settings",
+                        return_value=SimpleNamespace(
+                            preferred_width=320,
+                            interval_ms=10000,
+                            interval_preference="preferred",
+                            auto_tile_grid=True,
+                            manual_tile_grid="10x10",
+                        ),
+                    ):
                 script_tools.run_convert_bif_dialog()
 
             out_bif = show_dir / "MyShow.S01E01-320.bif"
@@ -802,11 +768,9 @@ class HeadlessToolInstallTests(unittest.TestCase):
                 ["manylinux_2_28_x86_64"],
             )
         )
-        with (
-            patch.object(pillow_installer.sys, "platform", "linux"),
-            patch.object(pillow_installer.platform, "machine", return_value="x86_64"),
-            patch.object(pillow_installer, "_is_musl_linux", return_value=True),
-        ):
+        with patch.object(pillow_installer.sys, "platform", "linux"), \
+                patch.object(pillow_installer.platform, "machine", return_value="x86_64"), \
+                patch.object(pillow_installer, "_is_musl_linux", return_value=True):
             self.assertEqual(
                 pillow_installer._platform_tag_candidates(),
                 ["musllinux_1_2_x86_64", "musllinux_1_1_x86_64"],
@@ -824,27 +788,25 @@ class HeadlessToolInstallTests(unittest.TestCase):
             ],
         }
         with tempfile.TemporaryDirectory() as tmp:
-            with (
-                patch.object(pillow_installer, "_python_tag", return_value="cp314"),
-                patch.object(
-                    pillow_installer,
-                    "_platform_tag_candidates",
-                    return_value=["manylinux_2_28_x86_64"],
-                ),
-                patch.object(
-                    pillow_installer,
-                    "_fetch_pypi_payload",
-                    side_effect=[pinned_payload, latest_payload],
-                ),
-                patch.object(
-                    pillow_installer, "default_pillow_site_packages", return_value=tmp
-                ),
-                patch.object(pillow_installer, "_download"),
-                patch.object(pillow_installer, "_install_wheel"),
-                patch.object(
-                    pillow_installer, "ensure_pillow_loaded", return_value=True
-                ),
-            ):
+            with patch.object(pillow_installer, "_python_tag", return_value="cp314"), \
+                    patch.object(
+                        pillow_installer,
+                        "_platform_tag_candidates",
+                        return_value=["manylinux_2_28_x86_64"],
+                    ), \
+                    patch.object(
+                        pillow_installer,
+                        "_fetch_pypi_payload",
+                        side_effect=[pinned_payload, latest_payload],
+                    ), \
+                    patch.object(
+                        pillow_installer, "default_pillow_site_packages", return_value=tmp
+                    ), \
+                    patch.object(pillow_installer, "_download"), \
+                    patch.object(pillow_installer, "_install_wheel"), \
+                    patch.object(
+                        pillow_installer, "ensure_pillow_loaded", return_value=True
+                    ):
                 ok, detail = pillow_installer.install_pillow()
                 self.assertTrue(ok)
                 self.assertEqual(detail, "Pillow 13.0.0")
@@ -852,33 +814,29 @@ class HeadlessToolInstallTests(unittest.TestCase):
     def test_ffmpeg_install_root_uses_profile_when_storage_unwritable(self) -> None:
         import ffmpeg_tools
 
-        with (
-            patch.object(ffmpeg_tools.sys, "platform", "linux"),
-            patch.object(
-                ffmpeg_tools.xbmcvfs,
-                "translatePath",
-                return_value="/data/.kodi/userdata/addon_data/service.trickplay/system/ffmpeg",
-            ),
-            patch.object(
-                ffmpeg_tools, "_coreelec_ffmpeg_root_usable", return_value=False
-            ),
-        ):
+        with patch.object(ffmpeg_tools.sys, "platform", "linux"), \
+                patch.object(
+                    ffmpeg_tools.xbmcvfs,
+                    "translatePath",
+                    return_value="/data/.kodi/userdata/addon_data/service.trickplay/system/ffmpeg",
+                ), \
+                patch.object(
+                    ffmpeg_tools, "_coreelec_ffmpeg_root_usable", return_value=False
+                ):
             self.assertEqual(
                 ffmpeg_tools.addon_ffmpeg_install_roots(),
                 ("/data/.kodi/userdata/addon_data/service.trickplay/system/ffmpeg",),
             )
 
-        with (
-            patch.object(ffmpeg_tools.sys, "platform", "linux"),
-            patch.object(
-                ffmpeg_tools.xbmcvfs,
-                "translatePath",
-                return_value="/storage/.kodi/userdata/addon_data/service.trickplay/system/ffmpeg",
-            ),
-            patch.object(
-                ffmpeg_tools, "_coreelec_ffmpeg_root_usable", return_value=True
-            ),
-        ):
+        with patch.object(ffmpeg_tools.sys, "platform", "linux"), \
+                patch.object(
+                    ffmpeg_tools.xbmcvfs,
+                    "translatePath",
+                    return_value="/storage/.kodi/userdata/addon_data/service.trickplay/system/ffmpeg",
+                ), \
+                patch.object(
+                    ffmpeg_tools, "_coreelec_ffmpeg_root_usable", return_value=True
+                ):
             self.assertEqual(
                 ffmpeg_tools.addon_ffmpeg_install_roots()[0],
                 "/storage/.kodi/system/ffmpeg",

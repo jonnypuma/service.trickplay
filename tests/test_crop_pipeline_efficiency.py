@@ -44,15 +44,13 @@ class CacheMetadataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             cached = str(Path(directory) / "thumb.jpg")
             Path(cached).write_bytes(b"jpeg")
-            with (
-                patch("thumb_cropper.thumb_cache_key", return_value=key),
-                patch("thumb_cropper.cache_path_for_thumb", return_value=cached),
-                patch("thumb_cropper._legacy_cache_path_for_thumb", return_value=""),
-                patch(
-                    "thumb_cropper._has_file_content",
-                    wraps=thumb_cropper._has_file_content,
-                ) as has_content,
-            ):
+            with patch("thumb_cropper.thumb_cache_key", return_value=key), \
+                    patch("thumb_cropper.cache_path_for_thumb", return_value=cached), \
+                    patch("thumb_cropper._legacy_cache_path_for_thumb", return_value=""), \
+                    patch(
+                        "thumb_cropper._has_file_content",
+                        wraps=thumb_cropper._has_file_content,
+                    ) as has_content:
                 self.assertEqual(
                     thumb_cropper.get_cached_thumb_path(
                         "/tiles/0.jpg", 0, 0, 20, 20
@@ -92,10 +90,8 @@ class PersistenceQueueTests(unittest.TestCase):
             durable = str(Path(directory) / "a.jpg")
             with patch("thumb_cropper._ensure_persist_worker"):
                 thumb_cropper._enqueue_durable_jpeg(durable, b"jpeg-data", key)
-            with (
-                patch("thumb_cropper._mark_thumb_cached") as mark,
-                patch("thumb_cropper.maybe_prune_thumb_cache", return_value=0),
-            ):
+            with patch("thumb_cropper._mark_thumb_cached") as mark, \
+                    patch("thumb_cropper.maybe_prune_thumb_cache", return_value=0):
                 thumb_cropper._run_persist_queue()
             self.assertEqual(Path(durable).read_bytes(), b"jpeg-data")
             mark.assert_called_once_with(key, durable)
@@ -115,22 +111,20 @@ class ChunkedPrecropTests(unittest.TestCase):
             tile = str(Path(directory) / "0.jpg")
             Image.new("RGB", (20, 20), color=(1, 2, 3)).save(tile, "JPEG")
             cache_dir = str(Path(directory) / "cache")
-            with (
-                patch.object(thumb_cropper, "CACHE_DIR", cache_dir),
-                patch.object(thumb_cropper, "TEMP_DIR", directory),
-                patch("thumb_cropper.temp_tile_copy", return_value=tile),
-                patch("thumb_cropper._source_fingerprint", return_value=(1.0, 100)),
-                patch("thumb_cropper.ensure_pillow_loaded", return_value=True),
-                patch("thumb_cropper.get_cached_thumb_path", return_value=None),
-                patch(
-                    "thumb_cropper.cache_path_for_thumb",
-                    return_value=str(Path(cache_dir) / "cell.jpg"),
-                ),
-                patch(
-                    "thumb_cropper.thumb_cache_key",
-                    return_value=(tile, 0, 0, 10, 10, 1.0, 100),
-                ),
-            ):
+            with patch.object(thumb_cropper, "CACHE_DIR", cache_dir), \
+                    patch.object(thumb_cropper, "TEMP_DIR", directory), \
+                    patch("thumb_cropper.temp_tile_copy", return_value=tile), \
+                    patch("thumb_cropper._source_fingerprint", return_value=(1.0, 100)), \
+                    patch("thumb_cropper.ensure_pillow_loaded", return_value=True), \
+                    patch("thumb_cropper.get_cached_thumb_path", return_value=None), \
+                    patch(
+                        "thumb_cropper.cache_path_for_thumb",
+                        return_value=str(Path(cache_dir) / "cell.jpg"),
+                    ), \
+                    patch(
+                        "thumb_cropper.thumb_cache_key",
+                        return_value=(tile, 0, 0, 10, 10, 1.0, 100),
+                    ):
                 written = thumb_cropper.crop_tile_cells_batch(
                     tile,
                     [(0, 0, 10, 10)],

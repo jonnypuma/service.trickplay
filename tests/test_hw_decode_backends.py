@@ -260,21 +260,19 @@ class EligibilityCodecTests(unittest.TestCase):
     def _run_probe(self, stream: dict) -> tuple[bool, str]:
         from hdr_tone_map import probe_hw_decode_eligible
 
-        with (
-            patch(
-                "hdr_tone_map.resolve_ffmpeg_media_path",
-                return_value=("/tmp/video.mkv", False),
-            ),
-            patch("hdr_tone_map.os.path.isfile", return_value=True),
-            patch(
-                "hdr_tone_map._ffprobe_json",
-                return_value='{"streams": []}',
-            ),
-            patch(
-                "hdr_tone_map._primary_video_stream_from_ffprobe",
-                return_value=stream,
-            ),
-        ):
+        with patch(
+                    "hdr_tone_map.resolve_ffmpeg_media_path",
+                    return_value=("/tmp/video.mkv", False),
+                ), \
+                patch("hdr_tone_map.os.path.isfile", return_value=True), \
+                patch(
+                    "hdr_tone_map._ffprobe_json",
+                    return_value='{"streams": []}',
+                ), \
+                patch(
+                    "hdr_tone_map._primary_video_stream_from_ffprobe",
+                    return_value=stream,
+                ):
             return probe_hw_decode_eligible("/tmp/video.mkv", "/ffprobe", {})
 
     def test_rejects_h264(self) -> None:

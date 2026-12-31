@@ -121,35 +121,31 @@ class IdleResumeTests(unittest.TestCase):
         plan = types.SimpleNamespace(
             candidates=["/media/a.mkv", "/media/b.mkv", "/media/c.mkv"]
         )
-        with (
-            patch(
-                "generator_worker.collect_generation_candidates",
-                return_value=plan,
-            ),
-            patch(
-                "generator_worker.load_completed",
-                return_value={"/media/a.mkv", "/media/c.mkv"},
-            ),
-            patch("generator_worker.load_remaining", return_value=[]),
-            patch("generator_worker.begin_or_update"),
-        ):
+        with patch(
+                    "generator_worker.collect_generation_candidates",
+                    return_value=plan,
+                ), \
+                patch(
+                    "generator_worker.load_completed",
+                    return_value={"/media/a.mkv", "/media/c.mkv"},
+                ), \
+                patch("generator_worker.load_remaining", return_value=[]), \
+                patch("generator_worker.begin_or_update"):
             worker._refresh_idle_candidates(settings)
         self.assertEqual(worker._idle_candidates, ["/media/b.mkv"])
 
     def test_idle_uses_saved_remaining_without_rescan(self) -> None:
         worker = GeneratorWorker()
         settings = _settings()
-        with (
-            patch(
-                "generator_worker.collect_generation_candidates"
-            ) as collect,
-            patch("generator_worker.load_completed", return_value=set()),
-            patch(
-                "generator_worker.load_remaining",
-                return_value=["/media/saved.mkv"],
-            ),
-            patch("generator_worker.begin_or_update") as persist,
-        ):
+        with patch(
+                    "generator_worker.collect_generation_candidates"
+                ) as collect, \
+                patch("generator_worker.load_completed", return_value=set()), \
+                patch(
+                    "generator_worker.load_remaining",
+                    return_value=["/media/saved.mkv"],
+                ), \
+                patch("generator_worker.begin_or_update") as persist:
             worker._refresh_idle_candidates(settings)
         collect.assert_not_called()
         persist.assert_called_once()
@@ -266,10 +262,8 @@ class SnippetNudgeTests(_StubAddonMixin):
         from snippet_nudge import notify_stale_or_missing_snippet
 
         dialog = MagicMock()
-        with (
-            patch("snippet_nudge.collect_addon_health", return_value=_health("stale")),
-            patch("snippet_nudge.xbmcgui.Dialog", return_value=dialog),
-        ):
+        with patch("snippet_nudge.collect_addon_health", return_value=_health("stale")), \
+                patch("snippet_nudge.xbmcgui.Dialog", return_value=dialog):
             self.assertTrue(notify_stale_or_missing_snippet())
         dialog.notification.assert_called()
 
@@ -278,11 +272,9 @@ class SnippetNudgeTests(_StubAddonMixin):
 
         dialog = MagicMock()
         dialog.yesno.return_value = True
-        with (
-            patch("addon_health.collect_addon_health", return_value=_health("stale")),
-            patch("script_status.xbmcgui.Dialog", return_value=dialog),
-            patch("script_skin.run_install_skin_dialog") as install,
-        ):
+        with patch("addon_health.collect_addon_health", return_value=_health("stale")), \
+                patch("script_status.xbmcgui.Dialog", return_value=dialog), \
+                patch("script_skin.run_install_skin_dialog") as install:
             run_addon_status_dialog()
         dialog.yesno.assert_called()
         install.assert_called_once()
@@ -338,10 +330,8 @@ class SettingsLevelTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             path = str(Path(directory) / "skin-adjustments.json")
-            with (
-                patch("preview_settings._override_path", return_value=path),
-                patch("preview_settings.current_skin_id", return_value="skin.test"),
-            ):
+            with patch("preview_settings._override_path", return_value=path), \
+                    patch("preview_settings.current_skin_id", return_value="skin.test"):
                 preview_settings.save_skin_adjustment(
                     "skin.test",
                     scale_percent=125,
@@ -452,10 +442,8 @@ class ServiceLifecycleTests(_StubAddonMixin):
         instance.prefetch = MagicMock()
         instance._playback_block_reason = "old"
         instance.clear_preview_properties = MagicMock()
-        with (
-            patch.object(service, "clear_trickplay_property") as clear_property,
-            patch.object(service, "end_decoded_tile_session") as end_session,
-        ):
+        with patch.object(service, "clear_trickplay_property") as clear_property, \
+                patch.object(service, "end_decoded_tile_session") as end_session:
             instance.reset_playback_state()
         self.assertIsNone(instance.resolution)
         self.assertEqual(instance.playing_file, "")
@@ -471,10 +459,8 @@ class DiagnosticReportTests(_StubAddonMixin):
 
         with tempfile.TemporaryDirectory() as directory:
             path = str(Path(directory) / "report.txt")
-            with (
-                patch("diagnostic_report._local_report_path", return_value=path),
-                patch("diagnostic_report.collect_addon_health", return_value=_health("installed")),
-            ):
+            with patch("diagnostic_report._local_report_path", return_value=path), \
+                    patch("diagnostic_report.collect_addon_health", return_value=_health("installed")):
                 result = diagnostic_report.write_diagnostic_report()
             self.assertEqual(result, path)
             payload = json.loads(Path(path).read_text(encoding="utf-8"))

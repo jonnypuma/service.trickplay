@@ -344,23 +344,21 @@ class GenerationFeatureTests(unittest.TestCase):
             thumb_vf="",
             use_dovi_tool_zscale_prep=False,
         )
-        with (
-            patch("trickplay_generator.xbmcvfs.exists", return_value=True),
-            patch(
-                "trickplay_generator.find_matching_sidecar_resolution",
-                return_value=None,
-            ),
-            patch("trickplay_generator._has_jpg_tiles", return_value=False),
-            patch(
-                "trickplay_generator.resolve_generator_ffmpeg_tools",
-                return_value=("ffmpeg", "ffprobe", {}),
-            ),
-            patch(
-                "trickplay_generator.resolve_thumb_filter_context",
-                return_value=filter_ctx,
-            ),
-            patch("trickplay_generator.probe_video_duration_seconds", return_value=0),
-        ):
+        with patch("trickplay_generator.xbmcvfs.exists", return_value=True), \
+                patch(
+                    "trickplay_generator.find_matching_sidecar_resolution",
+                    return_value=None,
+                ), \
+                patch("trickplay_generator._has_jpg_tiles", return_value=False), \
+                patch(
+                    "trickplay_generator.resolve_generator_ffmpeg_tools",
+                    return_value=("ffmpeg", "ffprobe", {}),
+                ), \
+                patch(
+                    "trickplay_generator.resolve_thumb_filter_context",
+                    return_value=filter_ctx,
+                ), \
+                patch("trickplay_generator.probe_video_duration_seconds", return_value=0):
             result = generate_trickplay_for_media(
                 r"Y:\TV\Show\Episode.mkv",
                 GeneratorSettings(),

@@ -154,15 +154,13 @@ class GeneratorBifFastPathTests(unittest.TestCase):
                 return dirs, files
 
             metrics: dict[str, object] = {}
-            with (
-                patch("xbmcvfs.exists", side_effect=os.path.exists),
-                patch("xbmcvfs.listdir", side_effect=_os_listdir),
-                patch.object(
-                    trickplay_generator,
-                    "resolve_generator_ffmpeg_tools",
-                    side_effect=AssertionError("ffmpeg should not be called on fast-path"),
-                ),
-            ):
+            with patch("xbmcvfs.exists", side_effect=os.path.exists), \
+                    patch("xbmcvfs.listdir", side_effect=_os_listdir), \
+                    patch.object(
+                        trickplay_generator,
+                        "resolve_generator_ffmpeg_tools",
+                        side_effect=AssertionError("ffmpeg should not be called on fast-path"),
+                    ):
                 ok = trickplay_generator._generate_trickplay_for_media(
                     str(video), settings, _metrics=metrics
                 )
@@ -282,19 +280,17 @@ class ParallelAndAutoBifConversionTests(unittest.TestCase):
             auto_convert_bif=True,
             library_path="",
         )
-        with (
-            patch.object(
-                library_update_batch, "read_generator_settings", return_value=settings
-            ),
-            patch.object(
-                library_update_batch,
-                "_resolve_video_path",
-                return_value="/media/TV/Ep1.mkv",
-            ),
-            patch.object(
-                library_update_batch.xbmc, "Player", return_value=MagicMock(isPlayingVideo=MagicMock(return_value=False))
-            ),
-        ):
+        with patch.object(
+                    library_update_batch, "read_generator_settings", return_value=settings
+                ), \
+                patch.object(
+                    library_update_batch,
+                    "_resolve_video_path",
+                    return_value="/media/TV/Ep1.mkv",
+                ), \
+                patch.object(
+                    library_update_batch.xbmc, "Player", return_value=MagicMock(isPlayingVideo=MagicMock(return_value=False))
+                ):
             batch.on_notification(
                 "xbmc",
                 "VideoLibrary.OnAdd",
@@ -332,17 +328,15 @@ class SilentTriggersAndFilmstripTests(unittest.TestCase):
                 files = [e for e in entries if os.path.isfile(os.path.join(path, e))]
                 return dirs, files
 
-            with (
-                patch.object(
-                    generator_settings,
-                    "read_generator_settings",
-                    return_value=generator_settings.GeneratorSettings(),
-                ),
-                patch("xbmcvfs.exists", side_effect=os.path.exists),
-                patch("xbmcvfs.listdir", side_effect=_os_listdir),
-                patch.object(script_tools.xbmcgui, "Dialog") as mock_dlg,
-                patch.object(script_tools.xbmcgui, "DialogProgress") as mock_prog,
-            ):
+            with patch.object(
+                        generator_settings,
+                        "read_generator_settings",
+                        return_value=generator_settings.GeneratorSettings(),
+                    ), \
+                    patch("xbmcvfs.exists", side_effect=os.path.exists), \
+                    patch("xbmcvfs.listdir", side_effect=_os_listdir), \
+                    patch.object(script_tools.xbmcgui, "Dialog") as mock_dlg, \
+                    patch.object(script_tools.xbmcgui, "DialogProgress") as mock_prog:
                 script_tools.run_cleanup_orphans_dialog(silent=True, target_path=tmp)
                 mock_dlg.assert_not_called()
                 mock_prog.assert_not_called()
@@ -381,12 +375,10 @@ class SilentTriggersAndFilmstripTests(unittest.TestCase):
         def _fake_ready(tile_path: str, col: int, row: int, w: int, h: int):
             return f"/tmp/live/frame_{col}.jpg"
 
-        with (
-            patch.object(preview_dialog, "get_ready_thumb_path", side_effect=_fake_ready),
-            patch.object(preview_dialog, "_thumb_texture_path", side_effect=lambda p: p),
-            patch.object(preview_dialog, "_set_properties", side_effect=lambda d: published.update(d)),
-            patch.object(preview_dialog, "_dialog_seekbar_visible", return_value=False),
-        ):
+        with patch.object(preview_dialog, "get_ready_thumb_path", side_effect=_fake_ready), \
+                patch.object(preview_dialog, "_thumb_texture_path", side_effect=lambda p: p), \
+                patch.object(preview_dialog, "_set_properties", side_effect=lambda d: published.update(d)), \
+                patch.object(preview_dialog, "_dialog_seekbar_visible", return_value=False):
             ctrl._publish_preview_state(lookup, 50, "/tmp/live/frame_2.jpg")
 
         self.assertEqual(published[preview_dialog.PROP_PREVIEW_IMAGE], "/tmp/live/frame_2.jpg")
